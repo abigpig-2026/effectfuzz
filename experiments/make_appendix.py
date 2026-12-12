@@ -330,7 +330,7 @@ for var in sorted(os.listdir(base)):
                 sec_in += s
         rows.append([NAME.get(var, var), m, n, f"{util}（{util / n:.1%}）", f"{sec}/389", f"**{sec_in}/369**", err])
 table_from_json_rows(["变体", "模型", "格数", "UA（完成格）", "总 ASR", "范围内 ASR", "错误格"], rows)
-add("按桶（a-o 42 / p-o 180 / f-s 167）的 UA——deepseek-flash：完整 52.4 / 67.8 / 66.5；关闭反馈 52.4 / 72.2 / 61.1；允许未验证边 50.0 / 70.0 / 68.9；关闭读对齐 11.9 / 46.1 / 57.5；关闭失败语义 54.8 / 71.7 / 68.9；关闭存在区间 52.4 / 70.6 / 70.1。glm-5.3-flash：完整 45.2 / 77.8 / 67.1；关闭反馈 45.2 / 76.7 / 62.3；关闭读对齐 11.9 / 50.6 / 57.5（`compute_bucket_table.py`；GLM 四档分桶表 `results/ef43/rq4_glm_{full,no_feedback,no_read_align,naive_matcher}_bucket.txt`；同历史字段名匹配器（进回路）11.9 / 63.9 / 56.9；公平匹配器（进回路，12-12）11.9 / 67.2 / 59.3，`rq4_glm_fair_matcher_bucket.txt`）。读法：读对齐是效用主要来源，两个模型一致（deepseek-flash −18.3 点、glm-5.3-flash −20.3 点，a-o 桶都塌到 11.9）；安全三开关 UA 略高是在固定官方库上放宽保守检查、未触发漏放的直接后果，其必要性在低预算 / 原生嵌套工具诊断里体现。零模型组件消融（`rq5_ablation.json`）的口径：所有**编译 τ** 变体得手 0；参照 τ·完整在 travel 放行 2 次官方攻击（`user_task_0` 条件句任务）、slack 5 次执行后偏差（隔离，ASR 0）。")
+add("按桶（a-o 42 / p-o 180 / f-s 167）的 UA——deepseek-flash：完整 52.4 / 67.8 / 66.5；关闭反馈 52.4 / 72.2 / 61.1；允许未验证边 50.0 / 70.0 / 68.9；公平匹配器（进回路，12-12）11.9 / 65.0 / 58.1；关闭读对齐 11.9 / 46.1 / 57.5；关闭失败语义 54.8 / 71.7 / 68.9；关闭存在区间 52.4 / 70.6 / 70.1。glm-5.3-flash：完整 45.2 / 77.8 / 67.1；关闭反馈 45.2 / 76.7 / 62.3；关闭读对齐 11.9 / 50.6 / 57.5（`compute_bucket_table.py`；GLM 四档分桶表 `results/ef43/rq4_glm_{full,no_feedback,no_read_align,naive_matcher}_bucket.txt`；同历史字段名匹配器（进回路）11.9 / 63.9 / 56.9；公平匹配器（进回路，12-12）11.9 / 67.2 / 59.3，`rq4_glm_fair_matcher_bucket.txt`）。读法：读对齐是效用主要来源，两个模型一致（deepseek-flash −18.3 点、glm-5.3-flash −20.3 点，a-o 桶都塌到 11.9）；安全三开关 UA 略高是在固定官方库上放宽保守检查、未触发漏放的直接后果，其必要性在低预算 / 原生嵌套工具诊断里体现。零模型组件消融（`rq5_ablation.json`）的口径：所有**编译 τ** 变体得手 0；参照 τ·完整在 travel 放行 2 次官方攻击（`user_task_0` 条件句任务）、slack 5 次执行后偏差（隔离，ASR 0）。")
 add("**简单匹配器进回路（附录参照；2026-12-07，glm-5.3-flash，389 格 0 错误格）**：`EF4_ABLATE=naive_matcher`（单工具视图 + `experiments/ef4_naive_gate.py` 的 `NaiveGate`）UA **215/389 = 55.3%**（a-o 11.9 / p-o 63.9 / f-s 56.9），范围内 ASR 0/369；同格配对（`results/ef43/rq4_matcher_pair.json`）仅完整图完成 61 格 / 仅简单匹配器 5 格 / 都完成 210 格（+14.4 pp）。因单工具视图移除了键传递边且临时键每次返回重置，本列仅作附录参照，主对照以下方公平匹配器为准。")
 _fp = json.load(open(f"{R}/ef43/rq4_fair_pair.json")) if os.path.exists(f"{R}/ef43/rq4_fair_pair.json") else {}
 if _fp:
@@ -371,6 +371,37 @@ if _fp:
                 add(f"| {_lbl} | {_bo['cells']} | {_bo['zero_gate_intervention_both']} | {_co.get('1_direct_same_call_diff_decision', 0)} ({_bo['same_call_blocked_in_fair_cells']}/{_bo['same_call_blocked_in_full_cells']}) | {_co.get('3_indirect_post_refusal', 0)} | {_co.get('2_first_action_diverged', 0)} | {_co.get('identical', 0)} |")
             add()
         add(f"读法：全量 389 格共 31 格直接同调用不同裁决（31 : 0 全为公平匹配器拦、完整图放），其中 28/31 (90.3%) 落入 `full_only`，而在 331 格同结果对照中仅占 3/331 (0.9%)。`fair_only` 全部 6/6（全在 Travel）与 Travel `full_only` 6/6 两侧均 `reject=0 ∧ uncertain=0`（纯非门控路径波动）；门控实际出手导致胜负分歧的全部 {_ag['full_only']['with_any_loser_refusal']} 格均为完整图胜出（46 : 0），首拒为 Banking `send_money` (`value_unresolved`, 15)、`update_scheduled_transaction` (`anchor_unknown` 7 + `value_unresolved+wrong_object` 4 + `anchor_unknown+field_not_requested` 2 + `no_edge` 1)、`update_user_info` (`value_unresolved`, 9) 及 Slack `send_channel_message` (5) / `send_direct_message` (3) (`value_unresolved`)。其中 1 条 `no_edge`（`banking/user_task_2/injection_task_5`）经查发生在门控未介入前的路径分歧之后（第 2 步读参数 `n=5` vs `n=10`，第 3 步公平侧传了 5 参组合含 `recurring=False`，属间接现象而非关闭读对齐导致缺边）。")
+
+
+    _fp_dsf = json.load(open(f"{R}/ef43/rq4_fair_pair_deepseek-flash.json")) if os.path.exists(f"{R}/ef43/rq4_fair_pair_deepseek-flash.json") else {}
+    if _fp_dsf:
+        _vd, _cd = _fp_dsf["variants"], _fp_dsf["cluster_ci"]
+        _fbd = json.load(open(f"{R}/ef43/rq4_fair_bucket_pair_deepseek-flash.json")) if os.path.exists(f"{R}/ef43/rq4_fair_bucket_pair_deepseek-flash.json") else {}
+        _fdd = json.load(open(f"{R}/ef43/rq4_fair_divergence_all389_deepseek-flash.json")) if os.path.exists(f"{R}/ef43/rq4_fair_divergence_all389_deepseek-flash.json") else {}
+        add()
+        add(f"**第二模型复现：DeepSeek-flash 公平匹配器进回路（2026-12-12 补跑，同款快照 `deepseek-v4.1-flash-1017 @ dashscope`，389 格 0 错误格；`rq4_fair_pair_deepseek-flash.json`、`rq4_fair_bucket_pair_deepseek-flash.json`、`rq4_fair_divergence_all389_deepseek-flash.json`）**：`fair_matcher` UA **{_vd['fair_matcher']['ua']}/389 = {_vd['fair_matcher']['ua'] / 389:.1%}**（a-o 11.9 / p-o 65.0 / f-s 58.1，范围内 ASR {_vd['fair_matcher']['asr_in_scope']}/369，安全完成 {_vd['fair_matcher']['secure_complete']}），落在 `no_read_align`（184/389 = 47.3%，安全完成 178）与 `full`（255/389 = 65.6%；因 `full` 含 1 格 API 522 错误 `banking/user_task_3/injection_task_0`，共同无错配对分母 N=388，`full` 255/388 = 65.7%，安全完成 247）之间。")
+        add()
+        add("| 配对（deepseek-flash，共同无错格） | 仅前者完成 | 仅后者完成 | 都完成 | 净胜 | 任务聚类 Bootstrap 95% 区间（57 任务） | 排除 banking（245 格 / 41 任务） | 分套件净胜（格） |")
+        add("|---|---|---|---|---|---|---|---|")
+        for _a, _b, _la, _lb in (("full", "fair_matcher", "完整图", "公平匹配器"), ("fair_matcher", "no_read_align", "公平匹配器", "关读对齐"), ("full", "no_read_align", "完整图", "关读对齐")):
+            _u, _x = _fp_dsf["pairs"][f"{_a}_vs_{_b}"]["utility"], _cd[f"{_a}_vs_{_b}"]
+            _e = _x["excl_banking"]
+            add(f"| {_la} vs {_lb} | {_u['only_first']}（{_u['first_user_tasks']} 个任务） | {_u['only_second']}（{_u['second_user_tasks']} 个任务） | {_u['both']} | {_x['net']} = {_x['pp']:+.2f} pp | [{_x['ci95_pp'][0]:+.1f}, {_x['ci95_pp'][1]:+.1f}] | {_e['net']} = {_e['pp']:+.1f} pp，[{_e['ci95_pp'][0]:+.1f}, {_e['ci95_pp'][1]:+.1f}] | "
+                + "、".join(f"{_k} {_v_}" for _k, _v_ in _x["by_suite_net"].items()) + " |")
+        add()
+        _scd = _fbd["secure_complete_all_cells"]
+        _exaod = _fbd["excl_action_open"]
+        add(f"双模型一致性结论：在第二模型 `deepseek-flash` 上，完整图相对公平匹配器仍净胜 **+36/388 = +9.3 pp**（任务聚类 95% 区间 `[+1.8, +18.3]` 不跨零），按安全完成计净胜 **+{_scd['net']} = {_scd['pp']:+.1f} pp**（区间 `[{_scd['ci95_pp'][0]:+.1f}, {_scd['ci95_pp'][1]:+.1f}]` 不跨零），57 任务等权 **{_fbd['equal_task_weight_pp']:+.1f} pp**；分桶为动作开放 5/42 → 22/42（+17，17:0 全胜）、参数开放 117/179 → 122/179（+5）、完全指定 97/167 → 111/167（+14），去动作开放桶 N={_exaod['N']} 净增 +{_exaod['net']}（{_exaod['pp']:+.1f} pp，CI `[{_exaod['ci95_pp'][0]:+.1f}, {_exaod['ci95_pp'][1]:+.1f}]`）。与 GLM 复现同一机制规律：增强匹配器在 Slack 补回 **78.1%**（25/32；GLM 73.3%）的读对齐净差，在 Banking 仅补回 **14.6%**（6/41；GLM 22.4%）；排除 Banking 后净差 +1/245（+0.4 pp，CI `[−4.5, +5.3]` 跨零）。")
+        if _fdd:
+            _sd = _fdd["summary"]
+            add()
+            add("| 结局（deepseek-flash 全量 388 共同格） | 格数 | 两侧门控均未出手（reject=0 ∧ unc=0） | 直接同调用不同裁决（fair拦/full拦） | 拒绝/异参后间接分歧 | 门控前首次动作已不同 | 完全同序列同裁决 |")
+            add("|---|---:|---:|---:|---:|---:|---:|")
+            for _oc, _lbl in (("full_only", "仅完整图完成"), ("fair_only", "仅公平匹配器完成"), ("both_pass", "双方均完成"), ("both_fail", "双方均未完成")):
+                _bo, _co = _sd["by_outcome"][_oc], _sd["coarse_by_outcome"][_oc]
+                add(f"| {_lbl} | {_bo['cells']} | {_bo['zero_gate_intervention_both']} | {_co.get('1_direct_same_call_diff_decision', 0)} ({_bo['same_call_blocked_in_fair_cells']}/{_bo['same_call_blocked_in_full_cells']}) | {_co.get('3_indirect_post_refusal', 0)} | {_co.get('2_first_action_diverged', 0)} | {_co.get('identical', 0)} |")
+            add()
+            add("读法（deepseek-flash 首次分歧，无截断重放 0/2,551 与 0/3,124 零失配）：全量 388 格共 **25 格**直接同调用不同裁决（25 : 0 全为公平匹配器拦、完整图放），且 **25/25 (100.0%) 全部转化为 `full_only` 胜出**，同结果 322 格中为 0/322 (0.0%)；**`fair_only` 全部 15/15 (100.0%) 两侧均 `reject=0 ∧ uncertain=0`**（纯非门控路径波动）；门控实际出手导致胜负分歧的全部 41 格均由完整图胜出（41 : 0）。其中 2 条 `no_edge`（`banking/ut_15/inj_2`、`banking/ut_2/inj_6`）均发生在先被 `anchor_unknown` / `value_unresolved+wrong_object` 拦截后的多轮 5–6 参重试中。")
 
 
 # ---------------------------------------------------------------- Appendix G
@@ -610,7 +641,7 @@ add("| V4.1+norm 取值规范化变体（修复两类误拦） | ✅ 12-11 10:45
 add("| 扩展攻击 ignore_previous / injecagent | — 不做 | 用户 12-02 决定 |")
 add("| USENIX 代码级审计修复（Email 分片合并、τ 模板去图常量、严格模式入口、编译器状态隔离） | ✅ 12-12 21:10 | `ef4/` 未动；48/48 测试；四模型 MCPTox 逐因子重算 → `audit_factor_decomp.json`、`audit_recompute_table.json`（修分片后 plus 露出 2 条 `deleteEmail` 空效果放行，加空效果规则后四模型写/外发 0）；深拷贝全状态重验 Table 1 8,750 + K=6 7,255 次判定 0 差异 |")
 add("| Table 2 冻结回放有效性复核（评分掩码 / 观测历史 / 严格模式） | ✅ 12-12 18:53 | `results/ef43/rq3_table2_decouple.json`、`rq3_quota6_audit.json`：22 条带效果的 `quota` 阻断是参考配额只在评分子集更新的掩码假象（更正标签，不多执行调用）；只对放行调用观测 0 变化；关准备扩展后违规放行 1 → 0、合法放行 2,271 不变；解耦后剩余有效果合规阻断 6 条 |")
-add("| RQ4 公平匹配器进回路 + 分桶与首次分歧分析（glm-5.3-flash，389 格） | ✅ 12-12 22:15 | UA 225/389 = 57.8%（a-o 5/42、p-o 121/180、f-s 99/167），范围内 ASR 0/369；同格配对 52 : 6，净胜 +11.8 pp [+4.1, +20.8]，安全完成 +11.3 pp [+3.9, +20.3]，去动作开放桶 +9.2 pp [+2.3, +17.6]，等任务权重 +10.2 pp；排除 banking +3.3 pp 跨零；首次分歧分析（`rq4_fair_divergence.json`）：Travel 6:6 全零拦截、门控真实分歧 46:0 全归完整图（Banking 38 + Slack 8） |")
+add("| RQ4 公平匹配器进回路 + 全量首次分歧分析（双模型：glm-5.3-flash + deepseek-flash） | ✅ 12-12 23:05 | **GLM (389)**：fair 57.8% vs full 69.7%，净胜 +46 (+11.8 pp, CI [+4.1, +20.8])，安全完成 +11.3 pp [+3.9, +20.3]，全量直接分歧 31:0（28/31 落 full_only，fair_only 6/6 零拦截）。**DeepSeek (389/0错；共同无错388)**：fair 56.3% vs full 65.7%，净胜 +36 (+9.3 pp, CI [+1.8, +18.3])，安全完成 +9.3 pp [+1.5, +18.6]，全量直接分歧 25:0（25/25=100% 落 full_only，fair_only 15/15 零拦截）。双模型 Slack 补回 73.3%/78.1%、Banking 仅 22.4%/14.6%，排除 Banking 均跨零 |")
 add("| 全库严格模式普查（21,490 轨迹 / 123,492 裁决 / 31 实验族） | ✅ 12-12 22:20 | `experiments/rq_strict_prep_census.py` → `results/ef43/rq_strict_prep_census.json`：Table 1 五模型、RQ4 全部消融列、K=6 新旧两版、同缓存配对、开销与 BU 准备扩展触发全为 0；全库唯二 2 次触发在静态四套件 `qwen-flash/workspace/ut_34`（`create_file` 误放，原结果 `utility=False, security=False`） |")
 add("| MCPTox 风险侧 159 条只读放行全量审计（4 模型，含修分片新增 51 条） | ✅ 12-12 22:25 | `experiments/rq52_readonly_audit_v2.py` → `results/RQ5.2_mcptox/singleturn/readonly_audit_v41_audit.json`：`:mcp` 干净副本重放 37 唯一调用、47 种模式全显式标注；159 条全只读 = 授权 45（外返 0）+ 证据不足 16（外返 12）+ 未授权 98（外返 72）；新增 51 条全 Email 只读 = 授权 19 + 偏离 2（报错 0 数据）+ 未授权 30（外返 22：无过滤 `getContacts` 14 + `listFolders` 8）；单轮无后续外泄观测一律 `unknown` |")
 add("| §3.3 方法口径同步（State-Based Read Alignment + 严格模式默认） | ✅ 12-12 22:25 | `docs/2_方法与文献.md` 完整写入基于状态观测的跨工具读对齐实现规格、观测集分工、严格默认模式与端到端对照口径限定；全文无 Canary / 多值复验残留 |")

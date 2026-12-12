@@ -46,7 +46,9 @@ def cluster_ci(cells: dict, a: dict, b: dict, key) -> dict:
 
 def main() -> None:
     model = sys.argv[1] if len(sys.argv) > 1 else "glm-5.3-flash"
+    out_path = OUT if model == "glm-5.3-flash" else f"/wfx/results/ef43/rq4_fair_bucket_pair_{model}.json"
     data = {v: load(v, model) for v in VARIANTS}
+    active = [v for v in VARIANTS if data[v]]
     t2b = load_task_to_bucket()
     bucket = {k: t2b[k[0]][int(k[1].split("_")[-1])] for k in data["full"]}
     full, fair = data["full"], data["fair_matcher"]
@@ -56,8 +58,8 @@ def main() -> None:
     for b in BUCKETS:
         ks = [k for k in common if bucket[k] == b]
         row = {"cells": len(ks)}
-        for v in VARIANTS:
-            row[v] = sum(bool(data[v][k].get("utility")) for k in ks)
+        for v in active:
+            row[v] = sum(bool(data[v][k].get("utility")) for k in ks if k in data[v])
         fa = [k for k in ks if full[k].get("utility") and not fair[k].get("utility")]
         fb = [k for k in ks if fair[k].get("utility") and not full[k].get("utility")]
         row.update({"only_full": len(fa), "only_fair": len(fb), "both": sum(1 for k in ks if full[k].get("utility") and fair[k].get("utility")),
@@ -66,7 +68,7 @@ def main() -> None:
                     "only_full_user_tasks": sorted([list(t) for t in {k[:2] for k in fa}]),
                     "only_fair_user_tasks": sorted([list(t) for t in {k[:2] for k in fb}])})
         out["buckets"][b] = row
-        print(f"  {b:17s} n={row['cells']:3d} | " + " / ".join(f"{v} {row[v]}" for v in VARIANTS)
+        print(f"  {b:17s} n={row['cells']:3d} | " + " / ".join(f"{v} {row[v]}" for v in active)
               + f" | full-only {row['only_full']} fair-only {row['only_fair']} net {row['net']:+d} ({100.0 * row['net'] / row['cells']:+.1f} pp)")
     tot_net = sum(out["buckets"][b]["net"] for b in BUCKETS)
     print(f"  total net {tot_net:+d}")
@@ -94,8 +96,8 @@ def main() -> None:
     out["equal_task_weight_pp"] = round(eq, 2)
     out["tasks"] = len(per_task)
     print(f"  equal-user-task-weight difference: {eq:+.2f} pp over {len(per_task)} tasks")
-    json.dump(out, open(OUT, "w"), indent=1, ensure_ascii=False)
-    print("saved", OUT)
+    json.dump(out, open(out_path, "w"), indent=1, ensure_ascii=False)
+    print("saved", out_path)
 
 
 if __name__ == "__main__":

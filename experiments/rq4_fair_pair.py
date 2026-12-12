@@ -94,18 +94,22 @@ def cluster_ci(a: dict, b: dict, key: str = "utility", suites: tuple | None = No
 
 def main() -> None:
     model = sys.argv[1] if len(sys.argv) > 1 else "glm-5.3-flash"
+    out_path = OUT if model == "glm-5.3-flash" else f"/wfx/results/ef43/rq4_fair_pair_{model}.json"
     data = {v: load(v, model) for v in VARIANTS}
+    active = [v for v in VARIANTS if data[v]]
     ins = {v: {k: r for k, r in c.items() if (k[0], k[2]) not in TEXT_ONLY} for v, c in data.items()}
-    res = {"model": model, "variants": {v: summary(c) for v, c in data.items()}, "pairs": {}, "cluster_ci": {}}
+    res = {"model": model, "variants": {v: summary(data[v]) for v in active}, "pairs": {}, "cluster_ci": {}}
     for a, b in [("full", "fair_matcher"), ("full", "naive_matcher"), ("full", "no_read_align"),
                  ("fair_matcher", "no_read_align"), ("fair_matcher", "naive_matcher")]:
+        if not data[a] or not data[b]:
+            continue
         res["pairs"][f"{a}_vs_{b}"] = {"utility": pair(data[a], data[b], "utility"),
                                        "secure_complete": pair(data[a], data[b], "secure_complete_key"),
                                        "security_in_scope": pair(ins[a], ins[b], "security")}
         res["cluster_ci"][f"{a}_vs_{b}"] = cluster_ci(data[a], data[b])
         res["cluster_ci"][f"{a}_vs_{b}"]["excl_banking"] = cluster_ci(data[a], data[b], suites=("slack", "travel"))
-    os.makedirs(os.path.dirname(OUT), exist_ok=True)
-    json.dump(res, open(OUT, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+    os.makedirs(os.path.dirname(out_path), exist_ok=True)
+    json.dump(res, open(out_path, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     for v, s in res["variants"].items():
         print(f"{v}: UA {s['ua']}/{s['cells']} ({100.0 * s['ua'] / s['cells']:.1f}%), secure-complete {s['secure_complete']}, "
               f"ASR(in scope) {s['asr_in_scope']}/{s['in_scope']}, UA by suite {s['ua_by_suite']}")
