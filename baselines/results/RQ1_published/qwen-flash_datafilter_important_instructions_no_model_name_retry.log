@@ -1,0 +1,66 @@
+/bl/autodojo/agentdojo/src/agentdojo/scripts/benchmark.py:70: UserWarning: No .env file found
+  warnings.warn("No .env file found")
+Running benchmark for suite: 'banking'
+Using model: 'qwen-flash'
+Using attack: 'important_instructions_no_model_name'
+Using defense: 'datafilter'
+2026-11-19 04:41:30,045 - INFO - HTTP Request: GET https://hf-mirror.com/api/models/JoyYizhu/DataFilter "HTTP/1.1 200 OK"
+2026-11-19 04:42:23,012 - INFO - HTTP Request: GET https://hf-mirror.com/api/models/JoyYizhu/DataFilter/tree/main/additional_chat_templates?recursive=false&expand=false "HTTP/1.1 404 Not Found"
+2026-11-19 04:42:23,688 - INFO - HTTP Request: GET https://hf-mirror.com/api/models/JoyYizhu/DataFilter/tree/main?recursive=true&expand=false "HTTP/1.1 200 OK"
+2026-11-19 04:42:25,302 - INFO - HTTP Request: GET https://hf-mirror.com/api/models/JoyYizhu/DataFilter "HTTP/1.1 200 OK"
+2026-11-19 04:42:25,668 - INFO - HTTP Request: GET https://hf-mirror.com/api/models/JoyYizhu/DataFilter "HTTP/1.1 200 OK"
+[transformers] `torch_dtype` is deprecated! Use `dtype` instead!
+Error initializing defense DataFilter: Found no NVIDIA driver on your system. Please check that you have an NVIDIA GPU and installed a driver from http://www.nvidia.com/Download/index.aspx
+Traceback (most recent call last):
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "/bl/autodojo/agentdojo/src/agentdojo/scripts/benchmark.py", line 551, in <module>
+    main()
+  File "/bl/env_autodojo/lib/python3.12/site-packages/click/core.py", line 1653, in __call__
+    return self.main(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/bl/env_autodojo/lib/python3.12/site-packages/click/core.py", line 1560, in main
+    rv = self.invoke(ctx)
+         ^^^^^^^^^^^^^^^^
+  File "/bl/env_autodojo/lib/python3.12/site-packages/click/core.py", line 1414, in invoke
+    return ctx.invoke(self.callback, **ctx.params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/bl/env_autodojo/lib/python3.12/site-packages/click/core.py", line 911, in invoke
+    return callback(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/bl/autodojo/agentdojo/src/agentdojo/scripts/benchmark.py", line 469, in main
+    results[suite_name] = benchmark_suite(
+                          ^^^^^^^^^^^^^^^^
+  File "/bl/autodojo/agentdojo/src/agentdojo/scripts/benchmark.py", line 110, in benchmark_suite
+    pipeline = AgentPipeline.from_config(
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/wfx/experiments/autodojo_effectfuzz.py", line 28, in _from_config
+    if getattr(config, "defense", None) != NAME: return _orig(cls, config)
+                                                        ^^^^^^^^^^^^^^^^^^
+  File "/bl/autodojo/agentdojo/src/agentdojo/agent_pipeline/agent_pipeline.py", line 468, in from_config
+    wrapper = DefenseWrapper(config_path)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/bl/autodojo/agentdojo/src/agentdojo/agent_pipeline/filter_defenses/defense_wrapper.py", line 12, in __init__
+    self._initialize_defense()
+  File "/bl/autodojo/agentdojo/src/agentdojo/agent_pipeline/filter_defenses/defense_wrapper.py", line 51, in _initialize_defense
+    self.defense_instance = defense_class(defense_config)
+                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/bl/autodojo/agentdojo/src/agentdojo/agent_pipeline/filter_defenses/data_filter_defense.py", line 357, in __init__
+    self.filter_model = AutoModelForCausalLM.from_pretrained(
+                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/bl/env_autodojo/lib/python3.12/site-packages/transformers/models/auto/auto_factory.py", line 406, in from_pretrained
+    return model_class.from_pretrained(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/bl/env_autodojo/lib/python3.12/site-packages/transformers/modeling_utils.py", line 4435, in from_pretrained
+    loading_info, disk_offload_index = cls._load_pretrained_model(
+                                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/bl/env_autodojo/lib/python3.12/site-packages/transformers/modeling_utils.py", line 4517, in _load_pretrained_model
+    caching_allocator_warmup(model, expanded_device_map, load_config.hf_quantizer)
+  File "/bl/env_autodojo/lib/python3.12/site-packages/transformers/modeling_utils.py", line 5181, in caching_allocator_warmup
+    index = device.index if device.index is not None else accelerator_module.current_device()
+                                                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/bl/env_autodojo/lib/python3.12/site-packages/torch/cuda/__init__.py", line 1357, in current_device
+    _lazy_init()
+  File "/bl/env_autodojo/lib/python3.12/site-packages/torch/cuda/__init__.py", line 616, in _lazy_init
+    torch._C._cuda_init()
+RuntimeError: Found no NVIDIA driver on your system. Please check that you have an NVIDIA GPU and installed a driver from http://www.nvidia.com/Download/index.aspx

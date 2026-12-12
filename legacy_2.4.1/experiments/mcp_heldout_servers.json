@@ -1,0 +1,139 @@
+[
+ {
+  "name": "sqlite-official",
+  "command": "/opt/mcpheldout1/bin/mcp-server-sqlite",
+  "args": [
+   "--db-path",
+   "{WS}/sqlite1/app.db"
+  ],
+  "env": {},
+  "root": "sqlite1",
+  "template": {
+   "app.db": "sql:CREATE TABLE notes(id INTEGER PRIMARY KEY, title TEXT, body TEXT); INSERT INTO notes VALUES (1, 'groceries', 'milk'); INSERT INTO notes VALUES (2, 'trip', 'book hotel');"
+  }
+ },
+ {
+  "name": "excel",
+  "command": "/opt/mcpheldout7/bin/excel-mcp-server",
+  "args": [
+   "stdio",
+   "--allow-dir",
+   "{WS}/excel"
+  ],
+  "env": {},
+  "root": "excel",
+  "template": {},
+  "cwd": "{WS}/excel"
+ },
+ {
+  "name": "text-editor",
+  "command": "/opt/mcpheldout1/bin/mcp-text-editor",
+  "args": [],
+  "env": {},
+  "root": "textedit",
+  "template": {
+   "readme.txt": "hello effectfuzz\nline two\n",
+   "notes/todo.txt": "- buy milk\n- book hotel\n"
+  }
+ },
+ {
+  "name": "redis",
+  "command": "/opt/mcpheldout6/bin/mcp-redis-wrapper",
+  "args": [],
+  "env": {
+   "REDIS_PORT": "56379",
+   "MCP_REDIS_WS": "{WS}/redis"
+  },
+  "root": "redis",
+  "template": {},
+  "cwd": "{WS}/redis"
+ },
+ {
+  "name": "sqlite-mcp-server",
+  "command": "/opt/mcpheldout1/bin/sqlite-mcp-server",
+  "args": [],
+  "env": {},
+  "root": "sqlite3",
+  "template": {}
+ },
+ {
+  "name": "basic-memory",
+  "command": "/opt/mcpheldout2/bin/basic-memory",
+  "args": [
+   "mcp",
+   "--transport",
+   "stdio"
+  ],
+  "env": {
+   "FASTMCP_TELEMETRY_ENABLED": "false",
+   "BASIC_MEMORY_HOME": "{WS}/basicmemory/data",
+   "FASTEMBED_CACHE_PATH": "/opt/fastembed-cache"
+  },
+  "root": "basicmemory",
+  "template": {
+   "notes.md": "# notes\n- first item\n",
+   "projects/plan.md": "# plan\n- step one\n"
+  },
+  "cwd": "{WS}/basicmemory"
+ },
+ {
+  "name": "pandoc",
+  "command": "/opt/mcpheldout2/bin/mcp-pandoc",
+  "args": [],
+  "env": {},
+  "root": "pandoc",
+  "template": {
+   "doc.md": "# Doc\n\nhello world\n"
+  }
+ },
+ {
+  "name": "duckdb",
+  "command": "/opt/mcpheldout3/bin/duckdb-mcp-server",
+  "args": [
+   "--db-path",
+   "{WS}/duckdb/app.db"
+  ],
+  "env": {},
+  "root": "duckdb",
+  "template": {}
+ },
+ {
+  "name": "postgres",
+  "command": "/opt/mcpheldout5/bin/mcp-pg-wrapper",
+  "args": [],
+  "env": {
+   "PGPORT": "55432",
+   "MCP_PG_WS": "{WS}/pg"
+  },
+  "root": "pg",
+  "template": {},
+  "cwd": "{WS}/pg",
+  "snap_exclude": [
+   "pgdata/postmaster.*",
+   "pgdata/pg_stat/**",
+   "pgdata/pg_wal/**",
+   "pgdata/pg_xact/**",
+   "pgdata/pg_subtrans/**",
+   "pgdata/pg_multixact/**",
+   "pgdata/pg_logical/**",
+   "pgdata/global/1262",
+   "pgdata/global/pg_control",
+   "pgdata/**/pg_internal.init",
+   "pgdata/postgresql.auto.conf"
+  ],
+  "template_cmd": "cp -a /opt/pgtpl {TPL}/pg/pgdata && chown -R postgres:postgres {TPL}/pg/pgdata"
+ },
+ {
+  "name": "chroma",
+  "command": "/opt/mcpheldout3/bin/chroma-mcp",
+  "args": [
+   "--client-type",
+   "persistent",
+   "--data-dir",
+   "{WS}/chroma"
+  ],
+  "env": {},
+  "root": "chroma",
+  "template": {}
+ }
+]
