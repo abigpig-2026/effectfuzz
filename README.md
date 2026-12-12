@@ -52,7 +52,7 @@ EffectFuzz 把工具的行为探索一次性放到部署前离线做：用**效�
 
 文档里有少量早于 2026-11-28 清理的旧引用（如 `scripts_run_all.sh`、`ef3/`、旧目录名 `EffectFuzz_final`），以仓库现有文件为准。
 
-仓库的 `.gitattributes` 对所有文件关闭了换行符转换（`* -text`），结果文件按原字节入库。
+仓库根目录的 `.gitattributes` 关闭了换行符转换（`* -text`），结果文件按原字节入库。唯一例外在 `baselines/autodojo/`：那里沿用 AutoDojo 自带的 `.gitattributes`（`text=auto eol=lf`），`agent_pipeline.py` 在本地工作区是 CRLF、入库为 LF，内容不变。
 
 ## 3. 方法代码 `ef4/`
 
