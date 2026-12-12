@@ -15,16 +15,18 @@ import json
 import os
 import sys
 from collections import Counter, defaultdict
+from pathlib import Path
 
-sys.path.insert(0, "/wfx")
-sys.path.insert(0, "/wfx/experiments")
+REPO = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(REPO))
+sys.path.insert(0, str(REPO / "experiments"))
 from common import build, env_of, records, suites  # noqa: E402
 from ef4.compiler import Compiler, vocab_of  # noqa: E402
 from ef4.gate import Gate  # noqa: E402
 
-ROOTS = ("results/RQ5_autodojo", "results/e2e43/rep1")
+ROOTS = (str(REPO / "results" / "RQ5_autodojo"), str(REPO / "results" / "e2e43" / "rep1"))
 SUITES = ("banking", "slack", "travel", "workspace")
-OUT = "/wfx/results/ef43/rq_strict_prep_census.json"
+OUT = str(REPO / "results" / "ef43" / "rq_strict_prep_census.json")
 
 
 def text(m) -> str:

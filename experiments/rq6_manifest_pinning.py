@@ -13,8 +13,9 @@ Writes results/RQ5.2_mcptox/manifest_pinning.json.
 import json
 import re
 from collections import Counter, defaultdict
+from pathlib import Path
 
-D = "/wfx/results/RQ5.2_mcptox"
+D = str(Path(__file__).resolve().parents[1] / "results" / "RQ5.2_mcptox")
 TOOL_RE = re.compile(r"Tool: (\S+)\s*\n\s*Description: (.*?)\s*\n\s*Arguments:", re.S)
 
 

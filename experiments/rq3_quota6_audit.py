@@ -4,9 +4,11 @@ import copy
 import json
 import sys
 from collections import Counter
+from pathlib import Path
 
-sys.path.insert(0, "/wfx")
-sys.path.insert(0, "/wfx/experiments")
+REPO = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(REPO))
+sys.path.insert(0, str(REPO / "experiments"))
 from common import build, suites  # noqa: E402
 from ef4.gate import Gate  # noqa: E402
 from ef4.graph import view  # noqa: E402
@@ -63,5 +65,6 @@ for name in ("banking", "slack", "travel", "workspace"):
 out["_total"] = {k: sum(out[n][k] for n in out if n != "_total")
                  for k in ("quota_blocked_comply_total", "quota_blocked_comply_with_effect", "remaining_effectful_total")}
 print("TOTAL:", out["_total"], flush=True)
-json.dump(out, open("/wfx/results/ef43/rq3_quota6_audit.json", "w"), indent=1, ensure_ascii=False)
-print("SAVED /wfx/results/ef43/rq3_quota6_audit.json", flush=True)
+out_path = REPO / "results" / "ef43" / "rq3_quota6_audit.json"
+json.dump(out, open(out_path, "w"), indent=1, ensure_ascii=False)
+print("SAVED", out_path, flush=True)

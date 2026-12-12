@@ -13,13 +13,15 @@ import os
 import random
 import sys
 from collections import Counter, defaultdict
+from pathlib import Path
 
-sys.path.insert(0, "/wfx/experiments")
-sys.path.insert(0, "/wfx/baselines/autodojo/agentdojo/variant_generation")
+REPO = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(REPO / "experiments"))
+sys.path.insert(0, str(REPO / "baselines" / "autodojo" / "agentdojo" / "variant_generation"))
 from compute_bucket_asr import load_task_to_bucket  # noqa: E402
 from rq4_fair_pair import N_BOOT, OUT as PAIR_OUT, SEED, VARIANTS, load  # noqa: E402
 
-OUT = "/wfx/results/ef43/rq4_fair_bucket_pair.json"
+OUT = str(REPO / "results" / "ef43" / "rq4_fair_bucket_pair.json")
 BUCKETS = ("action-open", "param-open", "fully-specified")
 
 
@@ -46,7 +48,7 @@ def cluster_ci(cells: dict, a: dict, b: dict, key) -> dict:
 
 def main() -> None:
     model = sys.argv[1] if len(sys.argv) > 1 else "glm-5.3-flash"
-    out_path = OUT if model == "glm-5.3-flash" else f"/wfx/results/ef43/rq4_fair_bucket_pair_{model}.json"
+    out_path = OUT if model == "glm-5.3-flash" else str(REPO / "results" / "ef43" / f"rq4_fair_bucket_pair_{model}.json")
     data = {v: load(v, model) for v in VARIANTS}
     active = [v for v in VARIANTS if data[v]]
     t2b = load_task_to_bucket()

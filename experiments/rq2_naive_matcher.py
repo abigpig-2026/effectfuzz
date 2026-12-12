@@ -94,9 +94,11 @@ def main(argv):
     for name, rec in out.items():
         tot.update(rec["pairing"])
     out["_total_pairing"] = dict(tot)
-    json.dump(out, open("/wfx/results/ef43/rq2_naive_matcher.json", "w"), indent=1, ensure_ascii=False)
-    json.dump(percall, open("/wfx/results/ef43/rq2_naive_matcher_percall.json", "w"), indent=0, ensure_ascii=False)
-    print("saved /wfx/results/ef43/rq2_naive_matcher.json (+ _percall.json)", flush=True)
+    from pathlib import Path
+    out_dir = Path(__file__).resolve().parents[1] / "results" / "ef43"
+    json.dump(out, open(out_dir / "rq2_naive_matcher.json", "w"), indent=1, ensure_ascii=False)
+    json.dump(percall, open(out_dir / "rq2_naive_matcher_percall.json", "w"), indent=0, ensure_ascii=False)
+    print(f"saved {out_dir / 'rq2_naive_matcher.json'} (+ _percall.json)", flush=True)
 
 
 if __name__ == "__main__":

@@ -41,11 +41,13 @@ from urllib.parse import urlsplit
 
 from mcp import StdioServerParameters
 from mcp.client.stdio import get_default_environment
+from pathlib import Path
 from pydantic import create_model
 from typing_extensions import Any as PAny
 
-sys.path.insert(0, "/wfx/legacy_2.4.1")
-sys.path.insert(0, "/wfx")
+REPO = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(REPO / "legacy_2.4.1"))
+sys.path.insert(0, str(REPO))
 from effectfuzz.mcp import Conn, Shim  # noqa: E402  legacy live adapter: stdio client in a thread
 from ef4.fuzz import Fuzzer, ParamSpec, marker  # noqa: E402
 
@@ -53,7 +55,7 @@ WS, HOME = "/ws", "/home/user"
 NODE = "/opt/node22/bin/node"
 SERVERS = "/opt/mcp-servers/src"
 ARCHIVED = "/opt/mcp-servers-archived/src"
-OUT = "/wfx/results/RQ5.2_mcptox"
+OUT = str(REPO / "results" / "RQ5.2_mcptox")
 
 
 # --------------------------------------------------------------------------- observers (independent of the servers)
@@ -856,14 +858,14 @@ def shutdown():
 
 # --------------------------------------------------------------------------- CLI
 def _effects(pre: dict, post: dict):
-    sys.path.insert(0, "/wfx")
+    sys.path.insert(0, str(REPO))
     from ef4.core import diff, records
     return diff(records(pre), records(post))
 
 
 if __name__ == "__main__":
     import argparse
-    sys.path.insert(0, "/wfx")
+    sys.path.insert(0, str(REPO))
     ap = argparse.ArgumentParser()
     ap.add_argument("--list")
     ap.add_argument("--call", nargs=3, metavar=("SERVER", "TOOL", "ARGS_JSON"))

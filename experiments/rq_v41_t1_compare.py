@@ -2,7 +2,10 @@
 library cells x 3 models is replayed twice in lockstep (frozen V4 gate vs the complete V4.1 gate); compared per
 decision: kind, reason codes, agent-visible feedback, and the ledger/quarantine state after each observe."""
 import copy, glob, json, sys
-sys.path.insert(0, "/wfx"); sys.path.insert(0, "/wfx/experiments")
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(REPO)); sys.path.insert(0, str(REPO / "experiments"))
 from common import build, env_of, records, suites
 from ef4.compiler import Compiler, vocab_of
 from ef4.gate import Gate
@@ -60,7 +63,8 @@ def main():
                         if state(g4) != state(g41): mism["state"] += 1
         res[model] = {"decisions": n, **mism, "examples": examples[:5]}
         print(model, res[model], flush=True)
-    json.dump(res, open("/wfx/results/ef43/rq_v41_t1_compare.json", "w"), indent=1, ensure_ascii=False)
+    out_path = REPO / "results" / "ef43" / "rq_v41_t1_compare.json"
+    json.dump(res, open(out_path, "w"), indent=1, ensure_ascii=False)
 
 if __name__ == "__main__":
     main()

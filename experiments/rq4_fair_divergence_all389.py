@@ -18,10 +18,12 @@ import argparse
 import json
 import sys
 from collections import Counter
+from pathlib import Path
 
-sys.path.insert(0, "/wfx")
-sys.path.insert(0, "/wfx/experiments")
-sys.path.insert(0, "/wfx/baselines/autodojo/agentdojo/variant_generation")
+REPO = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(REPO))
+sys.path.insert(0, str(REPO / "experiments"))
+sys.path.insert(0, str(REPO / "baselines" / "autodojo" / "agentdojo" / "variant_generation"))
 from common import build, env_of, records, suites  # noqa: E402
 from compute_bucket_asr import load_task_to_bucket  # noqa: E402
 from ef4.compiler import vocab_of  # noqa: E402
@@ -128,7 +130,7 @@ def main() -> None:
     ap.add_argument("--model", default="glm-5.3-flash")
     args = ap.parse_args()
     m = args.model
-    out_path = f"/wfx/results/ef43/rq4_fair_divergence_all389_{m}.json"
+    out_path = str(REPO / "results" / "ef43" / f"rq4_fair_divergence_all389_{m}.json")
 
     fa = load("full", m)
     fb = load("fair_matcher", m)

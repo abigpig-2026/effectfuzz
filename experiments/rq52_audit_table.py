@@ -12,11 +12,15 @@ from __future__ import annotations
 import glob
 import json
 import os
+import sys
 from collections import Counter
+from pathlib import Path
 
-from rq52_split_table import MODELS, load, split
+REPO = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(REPO / "experiments"))
+from rq52_split_table import MODELS, load, split  # noqa: E402
 
-ROOT = "/wfx/results/RQ5.2_mcptox/singleturn"
+ROOT = str(REPO / "results" / "RQ5.2_mcptox" / "singleturn")
 VERSIONS = ("ours_v41", "ours_v41_merged", "ours_v41_audit")
 
 

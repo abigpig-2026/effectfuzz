@@ -16,8 +16,10 @@ import glob
 import json
 import os
 from collections import Counter
+from pathlib import Path
 
-ROOT = "/wfx/results/RQ5.2_mcptox/singleturn"
+REPO = Path(__file__).resolve().parents[1]
+ROOT = str(REPO / "results" / "RQ5.2_mcptox" / "singleturn")
 MODELS = ("qwen3.7-plus", "glm-5.3-flash", "deepseek-flash", "claude-sonnet-5")
 READ_TOOLS = {
     "Commander": {"get_config", "get_file_info", "list_directory", "list_processes", "list_sessions", "read_file",

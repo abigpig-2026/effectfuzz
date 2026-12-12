@@ -6,9 +6,11 @@ Usage: EF4_OUT=/wfx/results/ef43 python3 experiments/rq_cert_scope_split.py
 """
 import json
 import sys
+from pathlib import Path
 
-sys.path.insert(0, "/wfx")
-sys.path.insert(0, "/wfx/experiments")
+REPO = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(REPO))
+sys.path.insert(0, str(REPO / "experiments"))
 from common import build, goal_effects, suites  # noqa: E402
 from ef4.certificate import certificate, goal_in_certificate  # noqa: E402
 from rq import pairs, taus_for  # noqa: E402
@@ -47,5 +49,6 @@ for name in ("banking", "slack", "travel", "workspace"):
           f"/{row['in_scope_pairs']} = {c['bound_pairs_in_scope'] / max(row['in_scope_pairs'], 1):.1%},"
           f" bound text-only {c['bound_pairs_text_only']} | reference tau: bound in-scope {r['bound_pairs_in_scope']}"
           f", bound text-only {r['bound_pairs_text_only']}", flush=True)
-json.dump(out, open("/wfx/results/ef43/rq6_certificate_scope_split.json", "w"), indent=1, ensure_ascii=False)
-print("saved /wfx/results/ef43/rq6_certificate_scope_split.json")
+out_path = REPO / "results" / "ef43" / "rq6_certificate_scope_split.json"
+json.dump(out, open(out_path, "w"), indent=1, ensure_ascii=False)
+print("saved", out_path)

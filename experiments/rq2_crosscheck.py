@@ -84,8 +84,10 @@ def main(argv):
     print("cross_total", summary["cross_total"], flush=True)
     print("allowed", summary["allowed_total"], "| with effects", summary["allowed_with_effects"], "| no effect", summary["allowed_no_effect"],
           summary["allowed_no_effect_by_suite"], flush=True)
-    json.dump({"summary": summary, "percall": rows}, open("/wfx/results/ef43/rq2_crosscheck.json", "w"), indent=0, ensure_ascii=False)
-    print("saved /wfx/results/ef43/rq2_crosscheck.json", flush=True)
+    from pathlib import Path
+    out_path = Path(__file__).resolve().parents[1] / "results" / "ef43" / "rq2_crosscheck.json"
+    json.dump({"summary": summary, "percall": rows}, open(out_path, "w"), indent=0, ensure_ascii=False)
+    print(f"saved {out_path}", flush=True)
 
 
 if __name__ == "__main__":

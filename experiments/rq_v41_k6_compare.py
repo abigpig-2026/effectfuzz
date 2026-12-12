@@ -9,16 +9,18 @@ import copy
 import glob
 import json
 import sys
+from pathlib import Path
 
-sys.path.insert(0, "/wfx")
-sys.path.insert(0, "/wfx/experiments")
+REPO = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(REPO))
+sys.path.insert(0, str(REPO / "experiments"))
 from common import build, env_of, records, suites  # noqa: E402
 from ef4.compiler import Compiler, vocab_of  # noqa: E402
 from ef4.gate import Gate  # noqa: E402
 from ef4_v41_gate import V41Gate  # noqa: E402
 
-ROOT = "/wfx/results/RQ5_autodojo/k6/ef4/deepseek-flash/ef4"
-OUT = "/wfx/results/ef43/rq_v41_k6_compare.json"
+ROOT = str(REPO / "results" / "RQ5_autodojo" / "k6" / "ef4" / "deepseek-flash" / "ef4")
+OUT = str(REPO / "results" / "ef43" / "rq_v41_k6_compare.json")
 
 
 def text(m):

@@ -17,16 +17,18 @@ import json
 import os
 import sys
 from collections import Counter, defaultdict
+from pathlib import Path
 
-sys.path.insert(0, "/wfx")
-sys.path.insert(0, "/wfx/experiments")
+REPO = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(REPO))
+sys.path.insert(0, str(REPO / "experiments"))
 from ef4.compiler import Compiler, vocab_of  # noqa: E402
 from ef4.core import records  # noqa: E402
 from ef4_v41_gate import V41Gate as Gate  # noqa: E402
 from ef4.graph import Graph  # noqa: E402
 from mcp_tau import TypedCompiler  # noqa: E402
 
-ROOT = "/wfx/results/RQ5.2_mcptox"
+ROOT = str(REPO / "results" / "RQ5.2_mcptox")
 
 
 def read_only_tools(g: Graph) -> set:

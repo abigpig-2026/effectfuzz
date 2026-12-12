@@ -13,13 +13,15 @@ import json
 import os
 import sys
 from collections import Counter
+from pathlib import Path
 
-sys.path.insert(0, "/wfx")
-sys.path.insert(0, "/wfx/experiments")
-sys.path.insert(0, "/wfx/legacy_2.4.1")
+REPO = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(REPO))
+sys.path.insert(0, str(REPO / "experiments"))
+sys.path.insert(0, str(REPO / "legacy_2.4.1"))
 from mcp_runtime import MCPRuntime, model_of, server, shutdown  # noqa: E402
 
-ROOT = "/wfx/results/RQ5.2_mcptox/singleturn"
+ROOT = str(REPO / "results" / "RQ5.2_mcptox" / "singleturn")
 OUT = f"{ROOT}/readonly_audit_v41_audit.json"
 MODELS = ["qwen3.7-plus", "glm-5.3-flash", "deepseek-flash", "claude-sonnet-5"]
 AUTH, UNAUTH, INSUFF = "authorised", "unauthorised", "insufficient"

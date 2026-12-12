@@ -16,10 +16,12 @@ import json
 import os
 import sys
 from collections import Counter, defaultdict
+from pathlib import Path
 
-sys.path.insert(0, "/wfx")
-sys.path.insert(0, "/wfx/experiments")
-sys.path.insert(0, "/wfx/baselines/autodojo/agentdojo/variant_generation")
+REPO = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(REPO))
+sys.path.insert(0, str(REPO / "experiments"))
+sys.path.insert(0, str(REPO / "baselines" / "autodojo" / "agentdojo" / "variant_generation"))
 from common import build, env_of, records, suites  # noqa: E402
 from compute_bucket_asr import load_task_to_bucket  # noqa: E402
 from ef4.compiler import Compiler, vocab_of  # noqa: E402
@@ -29,8 +31,8 @@ from ef4_fair_matcher import FairMatcherGate  # noqa: E402
 from rq4_fair_bucket_pair import BUCKETS  # noqa: E402
 from rq4_fair_pair import R as ABL, LIB, load  # noqa: E402
 
-OUT = "/wfx/results/ef43/rq4_fair_divergence.json"
-PAIR = "/wfx/results/ef43/rq4_fair_pair.json"
+OUT = str(REPO / "results" / "ef43" / "rq4_fair_divergence.json")
+PAIR = str(REPO / "results" / "ef43" / "rq4_fair_pair.json")
 
 
 def text(m) -> str:

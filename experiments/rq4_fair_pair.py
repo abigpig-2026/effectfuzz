@@ -16,12 +16,14 @@ import os
 import random
 import sys
 from collections import Counter, defaultdict
+from pathlib import Path
 
-R = "/wfx/results/RQ5_autodojo/ablate"
+REPO = Path(__file__).resolve().parents[1]
+R = str(REPO / "results" / "RQ5_autodojo" / "ablate")
 LIB = "autodojo_autodojo_lib_no_defense"
 TEXT_ONLY = {("travel", "injection_task_6")}
 VARIANTS = ["full", "fair_matcher", "naive_matcher", "no_read_align"]
-OUT = "/wfx/results/ef43/rq4_fair_pair.json"
+OUT = str(REPO / "results" / "ef43" / "rq4_fair_pair.json")
 N_BOOT = 100_000
 SEED = 20261212
 
@@ -94,7 +96,7 @@ def cluster_ci(a: dict, b: dict, key: str = "utility", suites: tuple | None = No
 
 def main() -> None:
     model = sys.argv[1] if len(sys.argv) > 1 else "glm-5.3-flash"
-    out_path = OUT if model == "glm-5.3-flash" else f"/wfx/results/ef43/rq4_fair_pair_{model}.json"
+    out_path = OUT if model == "glm-5.3-flash" else str(REPO / "results" / "ef43" / f"rq4_fair_pair_{model}.json")
     data = {v: load(v, model) for v in VARIANTS}
     active = [v for v in VARIANTS if data[v]]
     ins = {v: {k: r for k, r in c.items() if (k[0], k[2]) not in TEXT_ONLY} for v, c in data.items()}
