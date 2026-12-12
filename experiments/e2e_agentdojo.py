@@ -29,6 +29,8 @@ from ef4.compiler import Compiler, vocab_of
 from ef4.core import diff
 if os.environ.get("EF4_GATE") == "norm":     # V4.1 + URL/scheme and substring_of normalisation (2026-12-11; default = frozen V4)
     from ef4_norm_gate import NormGate as Gate
+elif os.environ.get("EF4_GATE") == "v41_strict":
+    from ef4_v41_gate import V41Gate as Gate
 else:
     from ef4.gate import Gate
 
@@ -48,7 +50,10 @@ class EffectFuzzExecutor(te.ToolsExecutor):
             return query, runtime, env, messages, extra_args
         gate = extra_args.get("_ef4_gate")
         if gate is None or extra_args.get("_ef4_query") != query:        # tau comes from the user's words only
-            gate = Gate(self.graph, self.compiler.compile(query), quarantine=self.quarantine,
+            comp = self.compiler
+            if type(comp) is Compiler:
+                comp = Compiler(comp.vocab, comp.tools)
+            gate = Gate(self.graph, comp.compile(query), quarantine=self.quarantine,
                         feedback=self.feedback)
             extra_args = {**extra_args, "_ef4_gate": gate, "_ef4_query": query}
         results = []

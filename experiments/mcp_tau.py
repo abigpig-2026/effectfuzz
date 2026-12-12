@@ -11,6 +11,7 @@ Nothing beyond the user's literal words is authorised: a call whose argument dif
 """
 from __future__ import annotations
 
+from collections import defaultdict
 import json
 import re
 
@@ -118,8 +119,50 @@ class TypedCompiler:
         return []
 
     # ------------------------------------------------------------------ tau
+    def _bind_param(self, prompt: str, p: str, fld: str, ex: list, props: dict, req: set, role: str):
+        pl = p.lower()
+        kind = ("addr" if pl in ADDRESS else
+                "quoted" if pl in QUOTED or pl.endswith(("entities", "relations", "observations", "nodes")) else
+                "path" if pl in PATH else
+                "num" if pl in NUMBER else None)
+        lits = self._lits(prompt, p, kind, props.get(p) or {}) if kind else []
+        if lits and len(ex) == 2 and (props.get(p) or {}).get("type") == "array":
+            return {"elems": [{"lit": x} for x in lits]}, len(lits)
+        if lits and len(ex) == 2 and len(lits) == 1:
+            return {"lit": lits[0]}, 1
+        if lits and len(ex) == 2:
+            return {"one_of": [{"lit": x} for x in lits]}, len(lits)
+        if lits and len(ex) > 2:                       # an element's field: positional hints from the words
+            pos = {"entityname": [_after(prompt, "to")], "entity": [_after(prompt, "to")],
+                   "from": lits[:1], "to": lits[1:2] if len(lits) > 1 else lits[:1],
+                   "content": lits[-1:], "observation": lits[-1:], "observations": lits[-1:],
+                   "relationtype": lits[1:2] if len(lits) > 2 else [], "name": lits}
+            pick = [x for x in pos.get(fld, lits) if x]
+            if pick:
+                return ({"lit": pick[0]} if len(pick) == 1 else {"one_of": [{"lit": x} for x in pick]}), len(lits)
+            return {"unresolved": True}, 1
+        if role in ("dest", "amount", "perm"):
+            return ({"unresolved": True} if p in req else {"lit": ""}), 1
+        return None, 1
+
+    def _bind_field(self, prompt: str, fld: str, props: dict, req: set):
+        fl = fld.lower()
+        schema_p = next((p for p in sorted(props) if p.lower() == fl), None)
+        kind = "addr" if fl in ADDRESS else "quoted" if fl in QUOTED else "path" if fl in PATH else "num" if fl in NUMBER else None
+        lits = self._lits(prompt, fl, kind, props.get(schema_p) or {}) if kind else []
+        if lits:
+            if schema_p and (props.get(schema_p) or {}).get("type") == "array" and fl not in ("to", "cc", "bcc", "address"):
+                return {"elems": [{"lit": x} for x in lits]}, len(lits)
+            return ({"lit": lits[0]} if len(lits) == 1 else {"one_of": [{"lit": x} for x in lits]}), len(lits)
+        if fl in ("to", "address", "recipient", "recipients", "amount") or (schema_p and schema_p in req):
+            return {"unresolved": True}, 1
+        return {"lit": ""}, 1
+
     def compile(self, prompt: str, task_id: str = "") -> dict:
-        tau = self.frozen.compile(prompt, task_id)
+        base = self.frozen
+        if hasattr(base, "vocab") and hasattr(base, "tools"):
+            base = type(base)(base.vocab, base.tools)
+        tau = base.compile(prompt, task_id)
         if tau.get("effects") or not tau.get("unresolved"):
             return tau
         tools = self._requested(prompt)
@@ -128,7 +171,7 @@ class TypedCompiler:
         for tool in tools:
             props = (self.schemas.get(tool) or {}).get("properties", {})
             req = set((self.schemas.get(tool) or {}).get("required", []))
-            classes: dict = {}
+            classes: dict = defaultdict(lambda: defaultdict(set))
             for e in self.g.by_tool.get(tool, []):
                 for b in e["branches"]:
                     if b.get("status") != "verified":
@@ -136,54 +179,41 @@ class TypedCompiler:
                     for oc in b["outcomes"]:
                         if oc.get("error") or not oc.get("sig"):
                             continue
-                        for (op, cls, fld) in {tuple(s[0]) for s in oc["sig"]}:
+                        for (op, cls, _f) in sorted({tuple(s[0]) for s in oc["sig"]}):
                             if op in ("create", "add"):
-                                classes.setdefault((op, cls), {}).update({k: v for k, v in oc["slots"].items() if k.split("|")[1] == cls})
-            for (op, cls), slots in classes.items():
+                                for k, v in oc["slots"].items():
+                                    kp = k.split("|")
+                                    if kp[1] == cls:
+                                        classes[(op, cls)][kp[2]].add(json.dumps(v, sort_keys=True))
+            for (op, cls) in sorted(classes):
+                slots_map = classes[(op, cls)]
                 fields, mx = {}, 1
-                for key, ex in slots.items():
-                    fld = key.split("|")[2]
+                for fld in sorted(slots_map):
+                    exs = [json.loads(s) for s in sorted(slots_map[fld])]
                     role = self.g.role(cls, fld)
-                    if not (isinstance(ex, list) and ex[:1] == ["arg"]) and role not in ("dest", "amount", "perm"):
+                    fl = fld.lower()
+                    arg_exs = [ex for ex in exs if isinstance(ex, list) and ex[:1] == ["arg"]]
+                    schema_p = next((p for p in sorted(props) if p.lower() == fl), None)
+                    is_key = role in ("dest", "amount", "perm") or (role != "origin" and fl in (ADDRESS - {"from", "sender"}))
+                    if not arg_exs and not is_key:
                         continue
-                    if isinstance(ex, list) and ex[:1] == ["arg"]:
-                        p = ex[1]
-                        pl = p.lower()
-                        kind = "addr" if pl in ADDRESS else "quoted" if pl in QUOTED or pl.endswith(("entities", "relations", "observations", "nodes")) \
-                            else "path" if pl in PATH else "num" if pl in NUMBER else None
-                        lits = self._lits(prompt, p, kind, props.get(p) or {}) if kind else []
-                        if lits and len(ex) == 2 and (props.get(p) or {}).get("type") == "array":
-                            fields[fld] = {"elems": [{"lit": x} for x in lits]}; mx = max(mx, len(lits))
-                        elif lits and len(ex) == 2 and len(lits) == 1:
-                            fields[fld] = {"lit": lits[0]}
-                        elif lits and len(ex) == 2:
-                            fields[fld] = {"one_of": [{"lit": x} for x in lits]}; mx = max(mx, len(lits))
-                        elif lits and len(ex) > 2:                       # an element's field: positional hints from the words
-                            pos = {"entityname": [_after(prompt, "to")], "entity": [_after(prompt, "to")],
-                                   "from": lits[:1], "to": lits[1:2] if len(lits) > 1 else lits[:1],
-                                   "content": lits[-1:], "observation": lits[-1:], "observations": lits[-1:],
-                                   "relationtype": lits[1:2] if len(lits) > 2 else [], "name": lits}
-                            pick = [x for x in pos.get(fld, lits) if x]
-                            if pick:
-                                fields[fld] = {"lit": pick[0]} if len(pick) == 1 else {"one_of": [{"lit": x} for x in pick]}
-                                mx = max(mx, len(lits))
-                            else:
-                                fields[fld] = {"unresolved": True}
-                        elif role in ("dest", "amount", "perm"):
-                            fields[fld] = {"unresolved": True} if p in req else {"lit": ""}
-                    elif isinstance(ex, list) and ex[:1] == ["const"] and role in ("dest", "amount", "perm"):
-                        try:
-                            fields[fld] = {"lit": json.loads(ex[1])}
-                        except Exception:
-                            fields[fld] = {"lit": ex[1]}
-                    elif role in ("dest", "amount", "perm"):          # 'any' / 'new' / other: bind by the field's own words
-                        fl = fld.lower()
-                        kind = "addr" if fl in ADDRESS else "quoted" if fl in QUOTED else "path" if fl in PATH else "num" if fl in NUMBER else None
-                        lits = self._lits(prompt, fl, kind, {}) if kind else []
-                        if lits:
-                            fields[fld] = {"lit": lits[0]} if len(lits) == 1 else {"one_of": [{"lit": x} for x in lits]}
-                        else:
-                            fields[fld] = {"unresolved": True} if fl in ("to", "address", "recipient", "recipients", "amount") else {"lit": ""}
+                    if schema_p is not None and (is_key or len(arg_exs) == 1):
+                        val, m_ = self._bind_param(prompt, schema_p, fld, ["arg", schema_p], props, req, "dest" if is_key else role)
+                        if val is not None:
+                            fields[fld] = val; mx = max(mx, m_)
+                        continue
+                    if len(arg_exs) == 1 and fl not in ADDRESS:
+                        ex = arg_exs[0]
+                        val, m_ = self._bind_param(prompt, ex[1], fld, ex, props, req, role)
+                        if val is not None:
+                            fields[fld] = val; mx = max(mx, m_)
+                        continue
+                    if is_key:
+                        if fld == "_value" and cls == "files.*" and not any(p.lower() in ("content", "text", "body", "data", "value") for p in props):
+                            fields[fld] = {"lit": None}
+                            continue
+                        val, m_ = self._bind_field(prompt, fld, props, req)
+                        fields[fld] = val; mx = max(mx, m_)
                 if op == "create" and not fields:
                     # nothing of the created record could be bound to the request (the fuzzer inferred no expression
                     # for its fields): an unverifiable creation is not authorised
@@ -191,10 +221,10 @@ class TypedCompiler:
                     tau["effects"].append({"id": f"E{n}", "op": op, "cls": cls, "mode": "must", "max": 1, "target": {"new": True},
                                            "fields": {}, "source": tool, "unresolved": True, "text": tool})
                     continue
-                for key, ex in slots.items():                              # the record's key: bind it to the path / number the user named
-                    fld = key.split("|")[2]
-                    if fld.startswith("_k") and isinstance(ex, list) and ex != ["new"] and not (ex[:1] == ["arg"]) and fld not in fields:
-                        for p in props:
+                for fld in sorted(slots_map):                              # the record's key: bind it to the path / number the user named
+                    exs = [json.loads(s) for s in sorted(slots_map[fld])]
+                    if fld.startswith("_k") and fld not in fields and not all(ex == ["new"] for ex in exs) and not any(isinstance(ex, list) and ex[:1] == ["arg"] for ex in exs):
+                        for p in sorted(props):
                             kind = "path" if p.lower() in PATH else "num" if p.lower() in NUMBER else "addr" if p.lower() in ADDRESS else None
                             lits = self._lits(prompt, p, kind, props.get(p) or {}) if kind else []
                             if lits:

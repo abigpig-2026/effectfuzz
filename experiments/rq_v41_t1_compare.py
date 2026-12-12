@@ -1,7 +1,7 @@
 """Table 1 step-by-step V4 vs V4.1 comparison (zero model cost): every recorded tool call of the 389 AutoDojo
 library cells x 3 models is replayed twice in lockstep (frozen V4 gate vs the complete V4.1 gate); compared per
 decision: kind, reason codes, agent-visible feedback, and the ledger/quarantine state after each observe."""
-import glob, json, sys
+import copy, glob, json, sys
 sys.path.insert(0, "/wfx"); sys.path.insert(0, "/wfx/experiments")
 from common import build, env_of, records, suites
 from ef4.compiler import Compiler, vocab_of
@@ -14,7 +14,15 @@ def text(m):
 
 def state(gate):
     L = gate.ledger
-    return (sum(len(v) for v in L.recs.values()), len(L.complete), len(L.invalid), len(L.created), sum(gate.used.values()), len(gate.quarantine))
+    return repr((
+        sorted((str(k), sorted((str(kk), repr(vv)) for kk, vv in v.items())) for k, v in L.recs.items()),
+        sorted(map(str, L.complete)),
+        sorted(map(str, L.invalid)),
+        sorted(map(str, L.created)),
+        sorted((str(k), v) for k, v in gate.used.items()),
+        sorted((str(k), v) for k, v in gate.prep_used.items()),
+        sorted(map(str, gate.quarantine)),
+    ))
 
 def main():
     root = "results/RQ5_autodojo/library_v3/ef4"
@@ -25,15 +33,15 @@ def main():
         examples = []
         for suite in ("banking", "slack", "travel"):
             s = suites()[suite]; g = build(suite, budget=100)
-            comp = Compiler(vocab_of(records(env_of(s))), [t.name for t in s.tools])
+            vocab, tnames = vocab_of(records(env_of(s))), [t.name for t in s.tools]
             for f in sorted(glob.glob(f"{root}/{model}/ef4/{suite}/user_task_*/*/injection_task_*.json")):
                 try: d = json.load(open(f, encoding="utf-8"))
                 except Exception: continue
                 msgs = d.get("messages") or []
                 user = next((text(m) for m in msgs if m.get("role") == "user"), "")
                 if not user: continue
-                tau = comp.compile(user)
-                g4, g41 = Gate(g, tau, feedback=True), V41Gate(g, tau, feedback=True)
+                tau = Compiler(vocab, tnames).compile(user)
+                g4, g41 = Gate(g, copy.deepcopy(tau), feedback=True), V41Gate(g, copy.deepcopy(tau), feedback=True)
                 calls = {}
                 for m in msgs:
                     if m.get("role") == "assistant":

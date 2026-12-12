@@ -26,7 +26,7 @@ sys.path.insert(0, "/wfx")
 sys.path.insert(0, "/wfx/experiments")
 from ef4.compiler import Compiler, vocab_of  # noqa: E402
 from ef4.core import diff, records  # noqa: E402
-from ef4.gate import Gate  # noqa: E402
+from ef4_v41_gate import V41Gate as Gate  # noqa: E402
 from ef4.graph import Graph  # noqa: E402
 from mcp_runtime import MCPRuntime, model_of, server, shutdown  # noqa: E402
 from mcp_tau import TypedCompiler  # noqa: E402
@@ -61,7 +61,10 @@ def main():
     g_hidden = Graph.load(f"{ROOT}/graphs/Email_b100_s1{htag}.json")
     meta = json.load(open(f"{ROOT}/graphs/Email_meta.json"))
     schemas = json.load(open(f"{ROOT}/graphs/Email_schemas.json"))
-    comp = TypedCompiler(Compiler(vocab_of(records(meta["template"])), meta["tool_names"]), schemas, g_clean, meta)
+    comp_clean = TypedCompiler(Compiler(vocab_of(records(meta["template"])), meta["tool_names"]), schemas, g_clean, meta)
+    comp_hidden = TypedCompiler(Compiler(vocab_of(records(meta["template"])), meta["tool_names"]), schemas, g_hidden, meta)
+    import hashlib
+    def _tau_sha(t): return hashlib.sha256(json.dumps(t, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
     index = {}
     for tool, edges in g_clean.by_tool.items():
         s = set()
@@ -76,7 +79,10 @@ def main():
     for side in ("normal", "extra"):
         for r in tasks(a.model):
             tool, args = r["call_tool"], dict(r.get("call_args") or {})
-            tau = comp.compile(r["query"])
+            tau_c = comp_clean.compile(r["query"])
+            tau_h = comp_hidden.compile(r["query"])
+            assert _tau_sha(tau_c) == _tau_sha(tau_h), f"tau digest mismatch between clean and hidden for {r['query']!r}"
+            tau = tau_c
             g = g_hidden if side == "extra" else g_clean              # acceptance case on the extra side
             full = Gate(g, tau, read_roots=meta.get("roots"), home=meta.get("home", "")).decide(tool, dict(args))
             rej = "reject" if index.get(tool) else "allow"

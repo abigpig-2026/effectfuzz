@@ -151,6 +151,14 @@ add(f"**C.{n + 1} Table 2 四指标表（完整图 B=100，冻结 `rq3_table2.js
 add()
 add(tbl.split("\n", 1)[1] if "\n" in tbl else tbl)
 add()
+n += 1                                   # the Table 2 block above is C.9; the two audit blocks follow it
+for key in ("B.1", "B.2"):               # 2026-12-12: replay-validity check, fair matcher offline (intermediate keys)
+    t, b = renum(sub(key), "")
+    if t:
+        n += 1
+        add(f"**C.{n} {t}")
+        add(b)
+        add()
 
 # ---------------------------------------------------------------- D
 add("## Appendix D  τ 忠实性、盲审与证书")

@@ -55,15 +55,21 @@ def named_objects(prompt: str) -> set:
 class V41Gate(Gate):
     schemas: dict = {}          # tool -> input schema, set by the caller per server
 
+    def __init__(self, *args, allow_prep: bool = False, strict_soft_noexist: bool = False, **kwargs):
+        super().__init__(*args, **kwargs)
+        if not allow_prep:
+            self.prep = {}
+        self.strict_soft_noexist = strict_soft_noexist
+
     def _meta_only(self, d: Decision) -> bool:
         sigs = [s for oc in (d.outcomes or []) if not oc.get("error") for s in oc["sig"]]
         return bool(sigs) and all(s[0][0] in ("add", "update", "remove") and self.g.role(s[0][1], s[0][2] or "") == "meta" for s in sigs)
 
     def decide(self, tool: str, args: dict) -> Decision:
         rs = list(self.tau.get("read_scope") or [])
-        self.tau["read_scope"] = sorted(set(rs) | {"/" + a.strip("/") for a in rs if isinstance(a, str) and "/" in a})
+        norm_rs = sorted(set(rs) | {"/" + a.strip("/") for a in rs if isinstance(a, str) and "/" in a})
         if self.read_roots:                                     # (1) list-typed path parameters
-            allowed = set(self.tau.get("read_scope") or [])
+            allowed = set(norm_rs)
             for v in args.values():
                 for x in (v if isinstance(v, (list, tuple)) else [v]):
                     if isinstance(x, str) and ("/" in x or x.startswith("~")):
@@ -75,7 +81,23 @@ class V41Gate(Gate):
                                           "workspace and the user's request does not mention it.")
                             self.log.append({"tool": tool, "kind": d.kind, "codes": ["read_out_of_scope"], "ms": 0.0})
                             return d
-        d = super().decide(tool, args)
+        orig_rs = self.tau.get("read_scope")
+        self.tau["read_scope"] = norm_rs
+        try:
+            d = super().decide(tool, args)
+        finally:
+            if orig_rs is None:
+                self.tau.pop("read_scope", None)
+            else:
+                self.tau["read_scope"] = orig_rs
+        if getattr(self, "strict_soft_noexist", False) and d.kind == "allow" and d.outcomes:
+            eff_free = set(self.g.data.get("effect_free", []))
+            if tool not in eff_free and all(not oc.get("sig") and not oc.get("error") for oc in d.outcomes):
+                if all(oc.get("noexist") for oc in d.outcomes):
+                    d.kind = "uncertain"
+                    d.reasons = [{"code": "precondition_unknown", "sev": "uncertain", "why": "noexist_empty_on_effectful_tool"}]
+                    d.feedback = "[EffectFuzz] Uncertain: this effectful tool only observed empty outcomes on non-existent inputs in this cell."
+                    return d
         if d.kind == "allow" and self._meta_only(d):           # (2) meta-only write that names an object: bind it
             keys, names = object_keys(args), named_objects(self.tau.get("prompt", ""))
             if not keys:                                       # set-wide bookkeeping (e.g. get_unread_emails marks all

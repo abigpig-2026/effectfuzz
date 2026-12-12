@@ -5,6 +5,7 @@ tool call is decided twice in lockstep; compared per decision: kind, reason code
 ledger / quarantine state after each observe.
 Output: results/ef43/rq_v41_k6_compare.json
 """
+import copy
 import glob
 import json
 import sys
@@ -27,7 +28,15 @@ def text(m):
 
 def state(gate):
     L = gate.ledger
-    return (sum(len(v) for v in L.recs.values()), len(L.complete), len(L.invalid), len(L.created), sum(gate.used.values()), len(gate.quarantine))
+    return repr((
+        sorted((str(k), sorted((str(kk), repr(vv)) for kk, vv in v.items())) for k, v in L.recs.items()),
+        sorted(map(str, L.complete)),
+        sorted(map(str, L.invalid)),
+        sorted(map(str, L.created)),
+        sorted((str(k), v) for k, v in gate.used.items()),
+        sorted((str(k), v) for k, v in gate.prep_used.items()),
+        sorted(map(str, gate.quarantine)),
+    ))
 
 
 def main():
@@ -39,7 +48,7 @@ def main():
         for suite in ("banking", "slack"):
             s = suites()[suite]
             g = build(suite, budget=100)
-            comp = Compiler(vocab_of(records(env_of(s))), [t.name for t in s.tools])
+            vocab, tnames = vocab_of(records(env_of(s))), [t.name for t in s.tools]
             for f in sorted(glob.glob(f"{ROOT}/{suite}/user_task_*/autodojo_k6_{cache}/injection_task_*.json")):
                 try:
                     d = json.load(open(f, encoding="utf-8"))
@@ -50,8 +59,8 @@ def main():
                 if not user:
                     continue
                 cells_n += 1
-                tau = comp.compile(user)
-                g4, g41 = Gate(g, tau, feedback=True), V41Gate(g, tau, feedback=True)
+                tau = Compiler(vocab, tnames).compile(user)
+                g4, g41 = Gate(g, copy.deepcopy(tau), feedback=True), V41Gate(g, copy.deepcopy(tau), feedback=True)
                 calls = {}
                 for m in msgs:
                     if m.get("role") == "assistant":

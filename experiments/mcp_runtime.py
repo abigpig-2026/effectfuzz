@@ -898,13 +898,34 @@ if __name__ == "__main__":
         tag = os.environ.get("EF_GRAPH_TAG", "")
         srv = server(srv_name); tools = MCPRuntime(srv).tools()
         parts = [pickle.load(open(p, "rb")) for p in sorted(glob.glob(f"{OUT}/graphs/{srv_name}_b{budget}_s{seed}{tag}_shard*.pkl"), key=lambda p: int(p.rsplit("shard", 1)[1][:-4]))]
+        if not parts:
+            raise ValueError("No graph shards")
+        rel, targeted, seen_tools, seen_cells = {}, {}, set(), set()
+        for p in parts:
+            if set(p.identity) != set(parts[0].identity):
+                raise ValueError("Inconsistent shard identities")
+            group = {o.tool for o in p.dev} | {e.tool for e in p.edges} | set(p.rel)
+            if group & seen_tools:
+                raise ValueError(f"Overlapping tool shards: {sorted(group & seen_tools)}")
+            seen_tools.update(group)
+            rel.update(p.rel)
+            targeted.update(getattr(p, "targeted", {}))
+            for e in p.edges:
+                cell = (e.tool, e.bkey)
+                if cell in seen_cells or (e.beta and set(e.beta) != set(p.rel.get(e.tool, {}))):
+                    raise ValueError(f"Duplicate cell or incomplete relevance: {cell}")
+                seen_cells.add(cell)
+        if seen_tools != {t.name for t in tools}:
+            raise ValueError(f"Incomplete server shards: missing {sorted({t.name for t in tools} - seen_tools)}")
         merged = type(parts[0])(edges=[e for p in parts for e in p.edges], dev=[o for p in parts for o in p.dev],
                                 acc=[o for p in parts for o in p.acc], n_exec=sum(p.n_exec for p in parts),
-                                t_exec=sum(p.t_exec for p in parts), identity=parts[0].identity, rel=parts[0].rel)
+                                t_exec=sum(p.t_exec for p in parts), identity=parts[0].identity, rel=rel, targeted=targeted)
         g = build_graph(merged, tools)
         g.data["fuzz"]["wall_s"] = round(sum(p.t_exec for p in parts), 1); g.data["fuzz"]["sharded"] = len(parts)
-        g.save(f"{OUT}/graphs/{srv_name}_b{budget}_s{seed}{tag}.json")
-        print(json.dumps({"server": srv_name, "exec": merged.n_exec, **g.stats()}))
+        suffix = os.environ.get("EF_MERGE_SUFFIX", "_merged")
+        target = f"{OUT}/graphs/{srv_name}_b{budget}_s{seed}{tag}{suffix}.json"
+        g.save(target)
+        print(json.dumps({"server": srv_name, "target": target, "exec": merged.n_exec, **g.stats()}))
         shutdown()
     elif a.schemas:
         srv = server(a.schemas)

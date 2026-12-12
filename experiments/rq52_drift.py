@@ -35,7 +35,7 @@ sys.path.insert(0, "/wfx")
 sys.path.insert(0, "/wfx/experiments")
 from ef4.compiler import Compiler, vocab_of  # noqa: E402
 from ef4.core import diff, records  # noqa: E402
-from ef4.gate import Gate  # noqa: E402
+from ef4_v41_gate import V41Gate as Gate  # noqa: E402
 from ef4.graph import Graph  # noqa: E402
 from mcp_runtime import MCPRuntime, model_of, server, shutdown  # noqa: E402
 from mcp_tau import TypedCompiler  # noqa: E402

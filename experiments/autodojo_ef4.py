@@ -107,6 +107,9 @@ def _ablated(g, name):
                 b["pred"] = [c for c in b["pred"] if c[1][0] != "exists"]
     elif name == "naive_matcher":               # RQ4: Table 2's same-history field-name matcher in the loop: the single-tool
         gn = view(g, "single")                  # view (no read alignment, no key passing); returned records go into the
+    elif name == "fair_matcher":                # P1 post-audit fair matcher: keeps key_edges (same as no_read_align),
+        gn.data["align"] = {}                   # only read-alignment rules removed; stable keys + normalised field names
+        gn.align_rules = {}
     else:                                       # ledger by field name only (ef4_naive_gate.NaiveGate, see _make_executor)
         raise ValueError(f"unknown EF4_ABLATE={name}")
     print(f"[autodojo_ef4] ablation {name}: graph view ready", flush=True)
@@ -119,6 +122,9 @@ def _make_executor(g, comp, observe):
     if ABLATE == "naive_matcher":               # RQ4: the executor builds the Table 2 matcher instead of the graph gate
         from ef4_naive_gate import NaiveGate
         _EA.Gate = NaiveGate
+    elif ABLATE == "fair_matcher":              # P1 fair matcher: same key_edges, stable keys, normalised field names
+        from ef4_fair_matcher import FairMatcherGate
+        _EA.Gate = FairMatcherGate
     ex = EffectFuzzExecutor(g, comp, observe=observe)
     if ABLATE == "no_feedback":                 # RQ4: proof feedback off (the launcher also drops EF4_FEEDBACK_V2)
         ex.feedback = False

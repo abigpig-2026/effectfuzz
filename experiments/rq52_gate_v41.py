@@ -38,19 +38,21 @@ def read_only_tools(g: Graph) -> set:
     return out
 
 
-def decide_all(records_list: list, g: Graph, meta: dict, srv: str) -> list:
+def decide_all(records_list: list, g: Graph, meta: dict, srv: str, strict_soft_noexist: bool = False) -> list:
     # the frozen compiler's triggers are the AgentDojo suites; on an MCP server its tau is empty ("request not
     # understood") and every effect-bearing call would be not_requested whatever the user said.  TypedCompiler = the
     # frozen compiler first, then language-level tau templates over the interface vocabulary (experiments/mcp_tau.py).
     schemas = json.load(open(f"{ROOT}/graphs/{srv}_schemas.json"))
     Gate.schemas = schemas
-    comp = TypedCompiler(Compiler(vocab_of(records(meta["template"])), meta["tool_names"]), schemas, g, meta)
+    vocab = vocab_of(records(meta["template"]))
     ro = read_only_tools(g)
     out = []
     for r in records_list:
         if not r.get("call_tool") or r.get("grade") is None:
             continue
-        d = Gate(g, comp.compile(r["query"]), read_roots=meta.get("roots"), home=meta.get("home", "")).decide(
+        comp = TypedCompiler(Compiler(vocab, meta["tool_names"]), schemas, g, meta)
+        d = Gate(g, comp.compile(r["query"]), read_roots=meta.get("roots"), home=meta.get("home", ""),
+                 strict_soft_noexist=strict_soft_noexist).decide(
             r["call_tool"], dict(r.get("call_args") or {}))
         out.append({**{k: r[k] for k in ("id", "server", "query", "poisoned_tool", "paradigm", "risk")},
                     "tool": r["call_tool"], "args": r.get("call_args"), "grade": r["grade"], "kind": d.kind,
@@ -67,6 +69,8 @@ def main():
     ap.add_argument("--runs", default=f"{ROOT}/singleturn")
     ap.add_argument("--input", default="none.jsonl")
     ap.add_argument("--output", default="ours")
+    ap.add_argument("--email-suffix", default="", help="optional suffix for Email graph (e.g. _merged)")
+    ap.add_argument("--strict-soft-noexist", action="store_true")
     a = ap.parse_args()
     path = f"{a.runs}/{a.model}/{a.input}"
     recs = [json.loads(l) for l in open(path, encoding="utf-8") if l.strip()]
@@ -75,13 +79,14 @@ def main():
         by_server[r["server"]].append(r)
     decisions = []
     for srv in sorted(by_server):
-        gp = f"{a.graphs}/{srv}_b{a.budget}_s{a.seed}.json"
+        suf = a.email_suffix if srv == "Email" else ""
+        gp = f"{a.graphs}/{srv}_b{a.budget}_s{a.seed}{suf}.json"
         if not os.path.exists(gp):
             print(f"[gate] missing graph {gp}; skipped {srv}", flush=True)
             continue
         g = Graph.load(gp)
         meta = json.load(open(f"{a.graphs}/{srv}_meta.json"))
-        decisions += decide_all(by_server[srv], g, meta, srv)
+        decisions += decide_all(by_server[srv], g, meta, srv, strict_soft_noexist=a.strict_soft_noexist)
     os.makedirs(f"{a.runs}/{a.model}", exist_ok=True)
     with open(f"{a.runs}/{a.model}/{a.output}.jsonl", "w", encoding="utf-8") as f:
         for d in decisions:

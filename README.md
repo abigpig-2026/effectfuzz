@@ -137,7 +137,7 @@ AutoDojo 运行的接线方式（见 `baselines/run_rq51_library_v3.sh`）：镜
 | `results/RQ1_published/` | datafilter / drift / piguard / progent 四个基线在已发布攻击库上的运行输出 |
 | `*.sh` | 21 个启动与调度脚本，清单见下 |
 
-ours 一侧的对照实现不在这里：Table 2 的"同历史字段名匹配器"是 `experiments/ef4_naive_gate.py`，可信接口清单钉扎是 `experiments/rq6_manifest_pinning.py`。
+ours 一侧的对照实现不在这里：Table 2 的"同历史字段名匹配器"是 `experiments/ef4_naive_gate.py`，审计补跑的同信息、同键传递公平匹配器是 `experiments/ef4_fair_matcher.py`，可信接口清单钉扎是 `experiments/rq6_manifest_pinning.py`。
 
 **`baselines/*.sh` 清单**（密钥都从环境变量读，用法见各脚本头部注释）
 
