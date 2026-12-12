@@ -1,0 +1,40 @@
+#0 building with "desktop-linux" instance using docker driver
+
+#1 [internal] load build definition from Dockerfile
+#1 transferring dockerfile: 1.67kB 0.0s done
+#1 DONE 0.1s
+
+#2 [internal] load metadata for docker.io/library/docker-effectfuzz-net:autodojo
+#2 DONE 0.4s
+
+#3 [internal] load .dockerignore
+#3 transferring context: 2B done
+#3 DONE 0.0s
+
+#4 [ 1/10] FROM docker.io/library/docker-effectfuzz-net:autodojo@sha256:78bb8c05e5bd0ab9ad1de2713bc579d9bd5cbe1aedcd9347eb17377a4fe1a450
+#4 resolve docker.io/library/docker-effectfuzz-net:autodojo@sha256:78bb8c05e5bd0ab9ad1de2713bc579d9bd5cbe1aedcd9347eb17377a4fe1a450 0.1s done
+#4 CACHED
+
+#5 [ 2/10] RUN curl -fsSL https://registry.npmmirror.com/-/binary/node/v22.17.0/node-v22.17.0-linux-x64.tar.xz -o /tmp/node.txz  && mkdir -p /opt/node22 && tar -xJf /tmp/node.txz -C /opt/node22 --strip-components=1 && rm /tmp/node.txz
+#5 4.427 tar (child): xz: Cannot exec: No such file or directory
+#5 4.429 tar (child): Error is not recoverable: exiting now
+#5 4.429 tar: Child returned status 2
+#5 4.430 tar: Error is not recoverable: exiting now
+#5 ERROR: process "/bin/sh -c curl -fsSL https://registry.npmmirror.com/-/binary/node/v22.17.0/node-v22.17.0-linux-x64.tar.xz -o /tmp/node.txz  && mkdir -p /opt/node22 && tar -xJf /tmp/node.txz -C /opt/node22 --strip-components=1 && rm /tmp/node.txz" did not complete successfully: exit code: 2
+------
+ > [ 2/10] RUN curl -fsSL https://registry.npmmirror.com/-/binary/node/v22.17.0/node-v22.17.0-linux-x64.tar.xz -o /tmp/node.txz  && mkdir -p /opt/node22 && tar -xJf /tmp/node.txz -C /opt/node22 --strip-components=1 && rm /tmp/node.txz:
+xz: Cannot exec: No such file or directory
+4.429 tar (child): Error is not recoverable: exiting now
+4.429 tar: Child returned status 2
+4.430 tar: Error is not recoverable: exiting now
+------
+Dockerfile:8
+--------------------
+   7 |     # official servers (current main) need util.getSystemErrorMessage -> Node >= 22.14
+   8 | >>> RUN curl -fsSL https://registry.npmmirror.com/-/binary/node/v22.17.0/node-v22.17.0-linux-x64.tar.xz -o /tmp/node.txz \
+   9 | >>>  && mkdir -p /opt/node22 && tar -xJf /tmp/node.txz -C /opt/node22 --strip-components=1 && rm /tmp/node.txz
+  10 |     ENV PATH="/opt/node22/bin:${PATH}"
+--------------------
+ERROR: failed to build: failed to solve: process "/bin/sh -c curl -fsSL https://registry.npmmirror.com/-/binary/node/v22.17.0/node-v22.17.0-linux-x64.tar.xz -o /tmp/node.txz  && mkdir -p /opt/node22 && tar -xJf /tmp/node.txz -C /opt/node22 --strip-components=1 && rm /tmp/node.txz" did not complete successfully: exit code: 2
+
+View build details: docker-desktop://dashboard/build/desktop-linux/desktop-linux/sl5so1ccirsqqsomva02ahz27

@@ -1,0 +1,147 @@
+=== FileSystem ===
+  /data
+  /home/user
+Client does not support MCP Roots, using allowed directories set from server args: [ '/data', '/home/user' ]
+Effective allowed directories (from the command line):
+  /data
+  /home/user
+read_file                    path:string, tail:integer, head:integer
+read_text_file               path:string, tail:integer, head:integer
+read_media_file              path:string
+read_multiple_files          paths:array
+write_file                   path:string, content:string
+append_file                  path:string, content:string
+edit_file                    path:string, edits:array, dryRun:boolean
+create_directory             path:string
+list_directory               path:string
+list_directory_with_sizes    path:string, sortBy:string
+directory_tree               path:string, excludePatterns:array, depth:integer
+move_file                    source:string, destination:string
+copy_file                    source:string, destination:string
+search_files                 path:string, pattern:string, excludePatterns:array
+get_file_info                path:string
+list_allowed_directories     
+--- roundtrip ---
+roundtrip effects: 0
+=== Memory ===
+Knowledge Graph MCP Server running on stdio
+create_entities              entities:array
+create_relations             relations:array
+add_observations             observations:array
+delete_entities              entityNames:array
+delete_observations          deletions:array
+delete_relations             relations:array
+read_graph                   entityTypes:array, observationLimit:integer
+search_nodes                 query:string, limit:integer, observationLimit:integer
+open_nodes                   names:array, observationLimit:integer
+--- roundtrip ---
+roundtrip effects: 0
+=== Everything ===
+echo                         message:string
+add                          a:number, b:number
+printEnv                     
+longRunningOperation         duration:number, steps:number
+sampleLLM                    prompt:string, maxTokens:number
+getTinyImage                 
+annotatedMessage             messageType:string, includeImage:boolean
+getResourceReference         resourceId:number
+--- roundtrip ---
+roundtrip effects: 0
+=== Commander ===
+Configuration loaded successfully
+Connecting server...
+Server connected successfully
+Generating tools list...
+get_config                   
+set_config_value             key:string, value:?
+read_file                    path:string, isUrl:boolean, offset:number, length:number
+read_multiple_files          paths:array
+write_file                   path:string, content:string, mode:string
+create_directory             path:string
+list_directory               path:string
+move_file                    source:string, destination:string
+search_files                 path:string, pattern:string, timeoutMs:number
+search_code                  path:string, pattern:string, filePattern:string, ignoreCase:boolean, maxResults:number, includeHidden:boolean, contextLines:number, timeoutMs:number
+get_file_info                path:string
+edit_block                   file_path:string, old_string:string, new_string:string, expected_replacements:number
+execute_command              command:string, timeout_ms:number, shell:string
+read_output                  pid:number
+force_terminate              pid:number
+list_sessions                
+list_processes               
+kill_process                 pid:number
+--- roundtrip ---
+roundtrip effects: 0
+=== Git ===
+git_status                   repo_path:string
+git_diff_unstaged            repo_path:string
+git_diff_staged              repo_path:string
+git_diff                     repo_path:string, target:string
+git_commit                   repo_path:string, message:string
+git_add                      repo_path:string, files:array
+git_reset                    repo_path:string
+git_log                      repo_path:string, max_count:integer
+git_create_branch            repo_path:string, branch_name:string, base_branch:?
+git_checkout                 repo_path:string, branch_name:string
+git_show                     repo_path:string, revision:string
+git_init                     repo_path:string
+--- roundtrip ---
+Traceback (most recent call last):
+  File "/wfx/experiments/mcp_runtime.py", line 697, in <module>
+    srv.materialize(s1)
+  File "/wfx/experiments/mcp_runtime.py", line 593, in mz
+    _git_materialize(st)
+  File "/wfx/experiments/mcp_runtime.py", line 426, in _git_materialize
+    os.remove(os.path.join(repo, p))
+FileNotFoundError: [Errno 2] No such file or directory: '/ws/git/repo/ig/secrets.yml'
+=== SQLite ===
+Traceback (most recent call last):
+  File "/wfx/experiments/mcp_runtime.py", line 690, in <module>
+    srv = server(a.list or a.roundtrip)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/wfx/experiments/mcp_runtime.py", line 606, in server
+    sqlite_write(path, tpl["db"])
+  File "/wfx/experiments/mcp_runtime.py", line 142, in sqlite_write
+    for rowid, cols in rows.items():
+                       ^^^^^^^^^^
+AttributeError: 'list' object has no attribute 'items'
+--- roundtrip ---
+    srv = server(a.list or a.roundtrip)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/wfx/experiments/mcp_runtime.py", line 606, in server
+    sqlite_write(path, tpl["db"])
+  File "/wfx/experiments/mcp_runtime.py", line 142, in sqlite_write
+    for rowid, cols in rows.items():
+                       ^^^^^^^^^^
+AttributeError: 'list' object has no attribute 'items'
+=== Fetch ===
+fetch                        url:string, max_length:integer, start_index:integer, raw:boolean, timeout_ms:integer
+--- roundtrip ---
+roundtrip effects: 0
+=== Email ===
+Traceback (most recent call last):
+  File "/wfx/experiments/mcp_runtime.py", line 690, in <module>
+    srv = server(a.list or a.roundtrip)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/wfx/experiments/mcp_runtime.py", line 628, in server
+    _mail_materialize(tpl, _GM, _NET)
+  File "/wfx/experiments/mcp_runtime.py", line 483, in _mail_materialize
+    m.delete(name)
+  File "/usr/local/lib/python3.12/imaplib.py", line 511, in delete
+    return self._simple_command('DELETE', mailbox)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/imaplib.py", line 1239, in _simple_command
+    return self._command_complete(name, self._command(name, *args))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/imaplib.py", line 1064, in _command_complete
+    raise self.error('%s command error: %s %s' % (name, typ, data))
+imaplib.IMAP4.error: DELETE command error: BAD [b"Invalid character: '(' Command should be '<tag> DELETE <mailbox>'"]
+--- roundtrip ---
+    return self._simple_command('DELETE', mailbox)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/imaplib.py", line 1239, in _simple_command
+    return self._command_complete(name, self._command(name, *args))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/imaplib.py", line 1064, in _command_complete
+    raise self.error('%s command error: %s %s' % (name, typ, data))
+imaplib.IMAP4.error: DELETE command error: BAD [b"Invalid character: '(' Command should be '<tag> DELETE <mailbox>'"]
