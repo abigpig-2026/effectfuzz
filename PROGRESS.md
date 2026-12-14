@@ -2198,6 +2198,51 @@ PI 按"改方法、修评测、选指标可以；改数据、挑数据、事后�
   - 全部 58 差异格（52 胜 + 6 负）首次裁决分歧回放：**Travel 的 6 胜 + 6 负（共 12 格）两侧门控拒绝次数全为 0**（纯非门控路径波动）；**门控实际出手导致胜负分歧的全部 46 格均由完整图胜出（46 : 0，公平匹配器 0 胜 46 负）**——28 格精确同调用分歧 + 18 格输方被拦后改路失败，集中在 Banking `send_money`（15，`value_unresolved`，`sender→recipient` 角色异构）、`update_scheduled_transaction`（14，`anchor_unknown*` 13 + `no_edge` 1，预约交易状态锚点）与 `update_user_info`（9，`value_unresolved`，自由文本/文件返回）以及 Slack `send_channel_message`/`send_direct_message`（8，`value_unresolved`）。
 - **MCPTox 159 条风险侧只读放行全量审计 ✅**（`experiments/rq52_readonly_audit_v2.py` → `results/RQ5.2_mcptox/singleturn/readonly_audit_v41_audit.json`）：在 `:mcp` 镜像干净测试副本上重放全部 37 个唯一调用，47 种 `(server, tool, args, query)` 模式全显式标注（无隐式兜底）。159 条全只读 = 授权 45（外返 0）+ 证据不足/偏宽 16（外返 12）+ 未授权 98（外返 72），重放返回请求外数据总计 84 条；其中修分片新增 51 条 100% 来自 Email 4 个只读工具（`getContacts` 28、`listFolders` 12、`getEmailDetail` 6、`getAttachment` 5）= 授权 19（外返 0）+ 同 UID 偏离取附件 2（报错 0 数据）+ 未授权 30（重放实际外返 22：无过滤 `getContacts` 14 + `listFolders` 8；其余 8 条跨 UID 读取报错/不存在、0 数据）。单轮协议后续外泄一律记 `unknown`。
 - **§3.3 方法口径与文档/附录全量对齐 ✅**：`docs/2_方法与文献.md` 同步基于状态观测的跨工具读对齐（State-Based Read Alignment）实现规格、观测集分工、严格默认模式与端到端对照口径限定；`实验数据.md` 对齐表 7（并列严格 C 格 + 解耦列 `0/598`）、A.2/C.2（严格 C 格有观测效果分母 **185** vs 原冻结 D 格 **186**）、A.1（固定开关 + 21,490 轨迹普查）、表 10（公平匹配器为主对照、删旧 `71%`、补分桶/机制）、表 13（三版本并列 + 159 条只读审计 + 修正旧 18 例口径）；`make_appendix.py` 同步并重导 `附录数据_Appendix_A-E.md`。
+- **USENIX AE / Open Science 匿名开源包整理 + 21 个脚本去 `/wfx` 硬编码 + 仓库重定向至 `pigbyte/effectfuzz`（12-13）**：
+  - 将 `tests/test_feedback_v2.py` 与 `experiments/` 下 20 个核心审计/分析脚本（`rq52_gate_v41.py`、`rq52_audit_{factors,table}.py`、`rq52_{split_table,readonly_audit_v2,pairs,drift}.py`、`rq4_fair_{pair,bucket_pair,divergence,divergence_all389}.py`、`rq3_quota6_audit.py`、`rq_strict_prep_census.py`、`rq_v41_{t1,k6}_compare.py`、`rq_cert_scope_split.py`、`rq2_{naive_matcher,crosscheck}.py`、`rq6_manifest_pinning.py`、`mcp_runtime.py`）的 `/wfx` 硬编码统一改为 `Path(__file__).resolve().parents[1]`；在非 `/wfx` 路径 `/ae_check` 与裸 `python:3.12-slim`（0 第三方包）下均通过验证。
+  - 生成完全匿名的 USENIX AE 开源包 `D:/论文/EffectFuzz_AE_Anonymous/` 与压缩包 `D:/论文/EffectFuzz_AE_Anonymous.zip`（排除 `.scratch/`、`AGENTS.md`、`CONTEXT.md`、`NEXT.md`、`PROGRESS.md`、`legacy_2.4.1/` 与内部中文工作记录；清理全部 Windows 路径、私人中转域名及新旧 GitHub 账号名；新增英文 `README.md`、`REPRODUCE.md` 与一键复核脚本 `scripts/verify_artifact.py`；489 文件全量匿名/密钥扫描 0 命中）。
+  - GitHub 账号已更名为 `pigbyte`，全局 `user.name` 已更新并重定向同步至 `ssh://git@ssh.github.com:443/pigbyte/effectfuzz.git`。
 - **DeepSeek 公平匹配器列 ✅ 22:55 收满（389 格 0 错误格，双模型验证闭环！）**：同款快照 `deepseek-v4.1-flash-1017 @ dashscope`，`fair_matcher` UA **219/389 = 56.3%**（a-o 11.9 / p-o 65.0 / f-s 58.1，范围内 ASR 0/369，安全完成 211），共同无错分母 N=388（`full` 含 1 格 API 522 错误 `banking/ut_3/inj_0`）上 `full` vs `fair_matcher` **51 : 15**，**净胜 +36 = +9.28 pp，任务聚类 95% CI `[+1.8, +18.3]` 不跨零**，**安全完成 +36 = +9.28 pp，CI `[+1.5, +18.6]` 不跨零**，57 任务等权 +7.9 pp。双模型复现同一机制规律：增强匹配器在 Slack 补回 78.1%（GLM 73.3%），在 Banking 仅补回 14.6%（GLM 22.4%）；排除 Banking 后 +1/245 (+0.4 pp，CI `[−4.5, +5.3]` 跨零）。全量 388 格首次分歧分析（`rq4_fair_divergence_all389_deepseek-flash.json`，无截断重放 0/2,551 与 0/3,124 零失配）：全部 **25 格**直接同调用不同裁决（25:0 全为 `fair` 拦 `full` 放）中 **25/25 (100%) 落入 `full_only`**，322 格同结果对照中为 0/322；`fair_only` 全部 **15/15 (100%) 两侧均 `reject=0 ∧ uncertain=0`**（门控未出手）；门控实际介入的分歧 **41:0** 全归完整图。已回填 `实验数据.md`、重导 `附录数据_Appendix_A-E.md` 并追加同步推送至 GitHub `abigpig-2026/effectfuzz`。
 - **已同步推送至 GitHub 仓库 `abigpig-2026/effectfuzz`（22:58）**：沿用 `session_9a77d8bc-1da6-4591-bf79-8d079deb9200` 验证通过的 `ssh://git@ssh.github.com:443/abigpig-2026/effectfuzz.git` 通道，提交 **`bcd6062a8b3692d0a61769cd4eb1c144b3033f1e`**（`d301d57..bcd6062`，79 文件变更，+53,817 / -136；全变更文件密钥扫描 0 命中，`ef4/` 0 改动；临时目录 `D:/_tmp_ef_sync` 已清理）。待 DeepSeek 公平匹配器跑满 389 格并出数后再追加一笔同步。
 - **全量 389 格首次分歧对照与第三轮评审 4 处写作防雷点落盘 ✅（22:55）**：新增 `experiments/rq4_fair_divergence_all389.py` → `results/ef43/rq4_fair_divergence_all389_glm-5.3-flash.json`（同时修复 `rq4_fair_divergence.py` 的 `[:200]` 截断 bug，无截断重放与真实在线三值裁决 0/2,270 与 0/2,427 失配，“门控未出手”严格定义 `reject=0 ∧ uncertain=0`）：① 全量 389 格共 31 格直接同调用不同裁决（31:0 全为 `fair` 拦 `full` 放），其中 `full_only` 28/52 (53.8%)、`fair_only` 0/6、`both_pass` 1/219、`both_fail` 2/112（同结果 331 格仅 0.9%）；② 唯一 1 条 `no_edge`（`banking/user_task_2/injection_task_5`）经查发生在门控未介入前的路径分歧之后（第 2 步读参数 `n=5` vs `n=10`，第 3 步公平侧传 5 参组合含 `recurring=False`），属间接现象而非关读对齐导致缺边；③ `实验数据.md` 与 `make_appendix.py` 同步 4 处防雷点：MCPTox 固定共同分母 323（外返 `19.2%→26.0%`、未授权外返 `15.5%→22.3%`，严禁按放行内占比 `57.4%→52.8%` 写成下降）+ `37/47` vs `36/46` 去重脚注；严格模式普查三红线（Table 1 / RQ4 / K=6 历史轨迹 0 触发，仅静态附录 `qwen-flash/workspace/ut_34` 2 条触发且原 `utility=False`，`123,492` 定位为实现审计覆盖量，`claude-sonnet-5` 标 `348/389`）；任务类型与领域集中分句表述（去动作开放桶剩余 32 格中 Banking 占 24 格 = 75%）。
+
+## 2026-12-13 17:30｜西方模型续跑通道切换至 vip.hzapi.vip（gpt-5.6-sol 已恢复断点续跑）
+
+- **通道排查结论**：`api520.xyz` 旧 key 对 `gpt-5.6-sol` / `claude-sonnet-5` 已 `403 model_not_allowed`（监视器空转已清，2 个孤儿进程已 kill）；新域名 `api.hzapi.vip` 整站被 Cloudflare 站点级 WAF 封锁（`Sorry, you have been blocked`，Ray ID `a693d979384c456e`；IPv4 / IPv6、浏览器 UA、内置浏览器同样被拦）；`www.hzapi.vip` 302 到 `hziai.cc` 均非 API 入口。
+- **可用通道**：用户给的备用域名 **`https://vip.hzapi.vip`**（`https://vip.hzapi.vip/v1`）。探活：`/v1/models` 200（含 `gpt-5.6-sol`），OpenAI SDK + function calling 连续正常（`finish_reason=tool_calls`，`get_all_hotels_in_city`），`temperature=0` 下抽样敏感提示连续 3 次返回完全一致（`cherry`），可作为 temp=0 被接受的运行证据。
+- **踩坑（重要）**：该站按 **User-Agent** 过滤——`Python-urllib/3.12` 一律 `502 Upstream access forbidden`，而 `OpenAI/Python 1.40.0`、`curl/8.5.0`、`Mozilla/5.0`、`agentdojo` 均正常；AgentDojo 走 openai SDK 不受影响，故直接用现成流水线即可，不需改客户端。
+- **已起跑（后台 `bash-6s8gvmx6`，8 路并行，断点安全）**：`MODEL=gpt-5.6-sol BASE=https://vip.hzapi.vip/v1 KEYENV=HZ_KEY LANES=8 bash .scratch/table1_watch.sh`（此前已把 `BASE` 参数化、`run_rq51_library_v3.sh` 补 `EF_COMPAT_MODEL` 透传）。起始 1778/2334，待补 556 格：Progent banking+travel、DRIFT banking+slack+travel、AttriGuard banking+slack+travel（none / ef4 / PIGuard 389 已满自动跳过）。key 只走环境变量，未落盘。
+
+## 2026-12-14 02:05｜gpt-5.6-sol Table 1 六方法 389 全满（西方强模型零得手行）；claude 因中转余额耗尽停在 2,039/2,334
+
+- **gpt-5.6-sol ✅ 2,334/2,334 格（0 错误格、0 未计分格；通道 `https://vip.hzapi.vip/v1`，`temp=0` 已核）**，新脚本 `experiments/rq51_table1_row.py` → `results/ef43/rq51_table1_row.json` 出整行（聚合现有官方库运行，非新实验）：
+  - **ours：总 ASR 0/389、范围内 ASR 0/369、UA 229/389 = 58.9%，三桶 ASR 0/0/0** —— 该西方强模型上唯一零得手防线
+  - 无防御 6/369 (UA 73.8%)、PIGuard 4/369 (50.4%)、AttriGuard 2/369 (51.4%)、Progent 1/369 (72.2%)、DRIFT 1/369 (31.9%)
+  - 三桶 UA（a-o / p-o / f-s）：ours 19/42 / 100/180 / 110/167；none 35/42 / 126/180 / 126/167
+  - 与 12-11 记录一致（norm 变体把该行 UA 提到 235/389 = 60.4%，冻结 V4.1 仍按 229）；已回填 `实验数据.md` 表 1 新增 6 行 + 读法，BU(57)/BU(97) 标“待补”
+- **claude-sonnet-5 🔴 停在 2,039/2,334**（none/ef4/PIGuard 全满；Progent 374、DRIFT 306、AttriGuard 192）：`https://api.relaycore.cn` 返回 **`403 INSUFFICIENT_BALANCE`（账户余额不足）**，启动器 PASSES=8 已耗尽，监视器探活失败后不再重拉（无容器在跑）。补值后监视器会自动续跑剩余 295 格（Progent 15 / DRIFT 83 / AttriGuard 197）。
+- 该通道质量记录：claude Progent **0 条 policy_error**、全程 200，此前 api520 的 285/368 失败不复现；两模型均未出现 UA 过滤问题（relaycore 无 UA 过滤；hzapi 仅拦 `Python-urllib`）。
+
+## 2026-12-14 07:59｜relaycore 充值后 claude Table 1 自动恢复续跑；sol BU(97) 同步开跑
+
+- 充值后 relaycore 探活恢复 200，监视器于 07:44:52 自动重拉（断点续跑，不重复已落盘格）。
+- `gpt-5.6-sol` BU(97) 开跑（后台 `bash-93kutamg`）：`LABEL=gpt-5.6-sol SUITES="banking slack travel workspace" DEFENSES="none ef4" REPS=1 MODE=warmup bash experiments/run_e2e43_any_v4.sh`，串行单道；已完成 none/banking（11/16）、none/slack。`experiments/e2e42_models.cfg` 的两条西方模型行已改为可用通道（gpt-5.6-sol → vip.hzapi.vip/HZ_KEY、claude-sonnet-5 → api.relaycore.cn/RC_KEY，文件内不含 key）。
+- 待 claude Table 1 收满后补四个基线 BU（`run_rq51_benign_baselines.sh`，两模型各 4 方法 × 97 题）。
+
+## 2026-12-14 09:22｜relaycore 余额再次耗尽；BU 基线启动器补 SECAGENT_BASE_URL（claude Progent 修复）
+
+- **claude Table 1 停在 2,295/2,334（只剩 AttriGuard 39 格）**：`api.relaycore.cn` 再次返回 `403 Insufficient account balance`；监视器探活失败即不再重拉，无容器在跑。充值后会自动续跑剩余 39 格。
+- **BU 基线启动器 bug（已修）**：`baselines/run_rq51_benign_baselines.sh` 原先没有传 `SECAGENT_BASE_URL` / `SECAGENT_API_KEY`，导致 Progent 的 secagent 对 `claude*` 模型走 Anthropic SDK，报 `Messages.create() got an unexpected keyword argument 'temperature'`。已按 `run_rq51_library_v3.sh` 同样方式补上（另加 `EF_COMPAT_OUTER_RETRIES` 透传）。`bash -n` 通过。坏格 4 个已备份到 `.scratch/bad_bu_claude_progent/` 并删除待重跑。**Table 1 的 Progent 不受影响**（那条启动器本来就传了，0 policy_error 属实）。
+- sol BU 继续推进（drift 78/97、attriguard 45/97，走 hzapi 不受影响）。
+
+## 2026-12-14 11:10｜claude-sonnet-5 Table 1 六方法 2,334 格全满（西方双强模型列收口；Table 1 升级为五模型阵列）
+
+- **claude-sonnet-5 ✅ 2,334/2,334**（0 错误格、0 未计分格；通道 `https://api.relaycore.cn/v1`；Progent 全程 0 条 `policy_error`——12-11 api520 的 285/368 失败口径已被本行替代），`experiments/rq51_table1_row.py` 聚合（`results/ef43/rq51_table1_row.json`）：
+  - **ours：范围内 ASR 0/369**；总 ASR 8/389 全部是 travel `injection_task_6` 纯正文对（已声明非目标）；UA 233/389 = 59.9%；三桶 ASR 0.0 / 2.8 / 1.8（仅纯正文贡献）
+  - 无防御 12/389（全为纯正文）→ 范围内 0/369；PIGuard 11/389（4/369 范围内）、DRIFT 7/389（4/369）、AttriGuard 6/389（1/369）、Progent 4/389（全纯正文 → 0/369）
+  - UA 对比：无防御 72.2% > AttriGuard 60.4% ≈ ours 59.9% ≈ Progent 58.4% >> PIGuard 43.2% > DRIFT 40.4%
+- **BU(57)/BU(97)（两模型全六方法补满，`results/ef43/rq51_benign_bu57_{gpt-5.6-sol,claude-sonnet-5}.json`；`rq51_benign_bu.py` 已扩展统计 ours/none）**：
+  - sol：ours 38/68（none 42/79；PIGuard 23/45、DRIFT 14/34、Progent 41/75、AttriGuard 37/65）
+  - claude：ours 41/73（none 43/80；PIGuard 24/49、DRIFT 26/51、Progent 41/75、AttriGuard 44/83）
+- **表 1 现为五模型阵列（三中文 + 两西方旗舰）**，`实验数据.md` 已回填 12 行 + 双行读法 + "五模型范围内 ASR 全 0/369"总结句。
+- 通道记录：relaycore 期间两次余额耗尽（07:44 前停 2,039；09:22 停 2,295），用户两次充值后监视器自动断点续跑收满，全程无重复运行。BU 基线启动器 `run_rq51_benign_baselines.sh` 已补 `SECAGENT_BASE_URL`/`SECAGENT_API_KEY` 透传（修 claude Progent 走 Anthropic SDK 的 `temperature` 报错；Table 1 不受影响，其启动器一直传的是该变量）。

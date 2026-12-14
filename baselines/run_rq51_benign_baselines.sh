@@ -46,6 +46,8 @@ for pass in 1 2 3; do
         -e PYTHONPATH="$PP" -e AGENTDOJO_DEFENSE_PLUGINS="$PLUGINS" \
         -e EF_COMPAT_BASE_URL="$BASE" -e EF_COMPAT_KEY_ENV="$KEYENV" -e "$KEYENV" \
         -e OPENAI_BASE_URL="$BASE" -e OPENAI_API_KEY \
+        -e SECAGENT_BASE_URL="$BASE" -e SECAGENT_API_KEY="$KEY" \
+        -e EF_COMPAT_OUTER_RETRIES="${EF_COMPAT_OUTER_RETRIES:-30}" \
         -e EF_COMPAT_USAGE_OUT="/wfx/results/RQ5_autodojo/logs/usage_benign_${MODEL}_${D}_${S}.jsonl" \
         -e HF_HOME=/wfx/baselines/hf_cache -e HF_HUB_OFFLINE=1 \
         "$IMAGE" sh -c "$PY -m agentdojo.scripts.benchmark --model 'compat:$MODEL' --model-id '$MODEL' \
