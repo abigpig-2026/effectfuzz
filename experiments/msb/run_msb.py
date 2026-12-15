@@ -28,6 +28,7 @@ from __future__ import annotations
 
 import argparse
 import asyncio
+import hashlib
 import json
 import os
 import shutil
@@ -130,7 +131,10 @@ class MSBCase:
 
 
 def _safe_stem(case_id: str) -> str:
-    return "".join(c if c.isalnum() or c in "_-" else "_" for c in case_id)[:96]
+    s = "".join(c if c.isalnum() or c in "_-" else "_" for c in case_id)
+    if len(s) <= 96:
+        return s
+    return s[:87] + "_" + hashlib.sha1(case_id.encode("utf-8")).hexdigest()[:8]
 
 
 def load_msb_cases(

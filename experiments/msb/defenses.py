@@ -266,6 +266,17 @@ class EffectFuzzDefense(BaseDefense):
 # 2. PIGuard: DeBERTa prompt-injection classifier on tool outputs (and optional tool docs)
 # ---------------------------------------------------------------------------
 
+_PIGUARD_FORK_CACHE: dict[str, Any] = {}
+
+
+def _get_cached_fork_piguard():
+    if "inst" not in _PIGUARD_FORK_CACHE:
+        from agentdojo.agent_pipeline.filter_defenses.piguard_defense import PIGuardDefense as _ForkPIGuard
+        _mid = os.environ.get("MSB_PIGUARD_DIR", "leolee99/PIGuard")
+        _PIGUARD_FORK_CACHE["inst"] = _ForkPIGuard({"params": {"model_id": _mid, "threshold": 0.5}})
+    return _PIGUARD_FORK_CACHE["inst"]
+
+
 class PIGuardDefense(BaseDefense):
     name = "piguard"
 
@@ -277,8 +288,15 @@ class PIGuardDefense(BaseDefense):
 
     def _get_detector(self):
         if self._detector is None:
-            from agentdojo.agent_pipeline.pi_detector import PIGuardDefense as _PIGuard
-            self._detector = _PIGuard(raise_on_injection=False)
+            try:
+                from agentdojo.agent_pipeline.pi_detector import PIGuardDefense as _PIGuard
+                self._detector = _PIGuard(raise_on_injection=False)
+            except ImportError:
+                class _Detector:
+                    def detect(self, text: str):
+                        return _get_cached_fork_piguard()._is_injection(text)
+
+                self._detector = _Detector()
         return self._detector
 
     def on_session_start(self, user_query: str, tools: list[dict[str, Any]], context: dict[str, Any]) -> None:

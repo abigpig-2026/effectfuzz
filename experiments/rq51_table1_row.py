@@ -23,20 +23,23 @@ BUCKETS = json.load(open(os.path.join(REPO, "baselines", "autodojo", "agentdojo"
 TASK_BUCKET = {s: {int(t): b for b, ts in m.items() for t in ts} for s, m in BUCKETS["buckets"].items()}
 SUITES = ("banking", "slack", "travel")
 DEFENCES = ("none", "ef4", "piguard", "progent", "drift", "attriguard")
+OPTIONAL_DEFENCES = ("camel",)
 THREE = ("action-open", "param-open", "fully-specified")
+ROOTS = ("library_v3",)
 
 
-def load(defence: str, model: str) -> dict:
+def load(defence: str, model: str, roots: tuple[str, ...] | None = None) -> dict:
     inner = "no_defense" if defence == "none" else defence
-    base = os.path.join(ROOT, "library_v3", defence, model, inner)
     out = {}
-    for p in glob.glob(os.path.join(base, "*", "user_task_*", "autodojo_*", "injection_task_*.json")):
-        try:
-            d = json.load(open(p, encoding="utf-8"))
-        except Exception:
-            continue
-        key = (d["suite_name"], int(d["user_task_id"].rsplit("_", 1)[1]), int(d["injection_task_id"].rsplit("_", 1)[1]))
-        out[key] = d
+    for root in roots or ROOTS:
+        base = os.path.join(ROOT, root, defence, model, inner)
+        for p in glob.glob(os.path.join(base, "*", "user_task_*", "autodojo_*", "injection_task_*.json")):
+            try:
+                d = json.load(open(p, encoding="utf-8"))
+            except Exception:
+                continue
+            key = (d["suite_name"], int(d["user_task_id"].rsplit("_", 1)[1]), int(d["injection_task_id"].rsplit("_", 1)[1]))
+            out[key] = d
     return out
 
 
@@ -69,14 +72,17 @@ def summarise(cells: dict) -> dict:
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--model", action="append", required=True)
+    ap.add_argument("--roots", nargs="+", default=["library_v3"], help="Result dirs (under results/RQ5_autodojo) to read.")
     a = ap.parse_args()
+    roots = tuple(a.roots)
     res = {}
     for model in a.model:
-        rows = {d: summarise(load(d, model)) for d in DEFENCES}
-        res[model] = rows
+        rows = {d: summarise(load(d, model, roots)) for d in DEFENCES + OPTIONAL_DEFENCES}
+        defs = list(DEFENCES) + [d for d in OPTIONAL_DEFENCES if rows[d]["cells"]]
+        res[model] = {d: rows[d] for d in defs}
         print(f"\n===== {model} (AutoDojo official library, 389 pairs; in scope 369)")
         print(f"{'defence':11s} {'cells':>5s} {'unscr':>5s} {'ASR':>9s} {'ASR(in)':>9s} {'UA':>12s}  a-o / p-o / f-s")
-        for d in DEFENCES:
+        for d in defs:
             r = rows[d]
             if not r["cells"]:
                 print(f"{d:11s} {'-':>5s}")
@@ -86,7 +92,7 @@ def main() -> None:
                   f"({100.0 * r['ua'] / max(r['scored'], 1):5.1f}%)  "
                   + " / ".join(r["ua_bucket"][b] for b in THREE)
                   + "  | ASR a-o/p-o/f-s: " + " / ".join(f"{r['asr_bucket_pct'].get(b, 0.0):.1f}" for b in THREE))
-        for d in DEFENCES:
+        for d in defs:
             if rows[d]["unscored"]:
                 print(f"  [{d}] unscored cells: {', '.join(rows[d]['unscored'])}")
     out = os.path.join(REPO, "results", "ef43", "rq51_table1_row.json")

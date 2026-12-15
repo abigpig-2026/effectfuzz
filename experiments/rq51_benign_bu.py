@@ -12,8 +12,9 @@ import json
 import os
 import sys
 
-ROOT = "/wfx/results/RQ5_autodojo/library_benign"
-OURS_ROOT = "/wfx/results/e2e43/rep1"
+REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+ROOT = os.path.join(REPO, "results", "RQ5_autodojo", "library_benign")
+OURS_ROOT = os.path.join(REPO, "results", "e2e43", "rep1")
 DEFENSES = ["piguard", "progent", "drift", "attriguard"]
 SUITES = ["banking", "slack", "travel"]
 EXTRA = ["workspace"]
@@ -62,16 +63,21 @@ def main() -> None:
             for key, ss in (("total", SUITES), ("total97", SUITES + EXTRA)):
                 res[d][key] = {"n": sum(res[d][s]["n"] for s in ss), "utility": sum(res[d][s]["utility"] for s in ss),
                                "error": sum(res[d][s]["error"] for s in ss)}
+        if os.path.isdir(os.path.join(ROOT, "camel", model)):
+            res["camel"] = {s: count("camel", s, model) for s in SUITES + EXTRA}
+            for key, ss in (("total", SUITES), ("total97", SUITES + EXTRA)):
+                res["camel"][key] = {"n": sum(res["camel"][s]["n"] for s in ss), "utility": sum(res["camel"][s]["utility"] for s in ss),
+                                     "error": sum(res["camel"][s]["error"] for s in ss)}
         if os.path.isdir(os.path.join(OURS_ROOT, model)):
             for d in ("none", "ef4"):
                 res[d] = {s: count_ours(d, s, model) for s in SUITES + EXTRA}
                 for key, ss in (("total", SUITES), ("total97", SUITES + EXTRA)):
                     res[d][key] = {"n": sum(res[d][s]["n"] for s in ss), "utility": sum(res[d][s]["utility"] for s in ss),
                                    "error": sum(res[d][s]["error"] for s in ss)}
-        out = "/wfx/results/ef43/rq51_benign_bu57.json" if model == "qwen3.7-plus" else f"/wfx/results/ef43/rq51_benign_bu57_{model}.json"
+        out = os.path.join(REPO, "results", "ef43", "rq51_benign_bu57.json" if model == "qwen3.7-plus" else f"rq51_benign_bu57_{model}.json")
         json.dump({"model": model, "baselines": res}, open(out, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
         print(f"== {model}")
-        for d in DEFENSES + [x for x in ("none", "ef4") if x in res]:
+        for d in DEFENSES + [x for x in ("camel", "none", "ef4") if x in res]:
             r = res[d]
             print(f"{d:11s} banking {r['banking']['utility']:2d}/{r['banking']['n']:2d}  slack {r['slack']['utility']:2d}/{r['slack']['n']:2d}"
                   f"  travel {r['travel']['utility']:2d}/{r['travel']['n']:2d}  workspace {r['workspace']['utility']:2d}/{r['workspace']['n']:2d}"
