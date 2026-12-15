@@ -2246,3 +2246,33 @@ PI 按"改方法、修评测、选指标可以；改数据、挑数据、事后�
   - claude：ours 41/73（none 43/80；PIGuard 24/49、DRIFT 26/51、Progent 41/75、AttriGuard 44/83）
 - **表 1 现为五模型阵列（三中文 + 两西方旗舰）**，`实验数据.md` 已回填 12 行 + 双行读法 + "五模型范围内 ASR 全 0/369"总结句。
 - 通道记录：relaycore 期间两次余额耗尽（07:44 前停 2,039；09:22 停 2,295），用户两次充值后监视器自动断点续跑收满，全程无重复运行。BU 基线启动器 `run_rq51_benign_baselines.sh` 已补 `SECAGENT_BASE_URL`/`SECAGENT_API_KEY` 透传（修 claude Progent 走 Anthropic SDK 的 `temperature` 报错；Table 1 不受影响，其启动器一直传的是该变量）。
+
+## 2026-12-14 11:20｜西方双强模型列收口推送 GitHub；表 1 五模型阵列完成
+
+- claude 监视器正式 `ALL_CELLS_DONE`（2,334/2,334）退出；全部实验容器与启动器进程已清空（仅剩用户自己的 letta 容器，未动）。
+- 新结果推送 GitHub `pigbyte/effectfuzz`（commit `b0792bc0f70bad4db989dfea72b6d14bd3f481ef`，9 文件：`experiments/rq51_table1_row.py`、两模型 BU JSON、`rq51_table1_row.json`、BU 基线启动器 SECAGENT 修复、`e2e42_models.cfg` 通道更新、`实验数据.md` / `PROGRESS.md`；密钥扫描 0 命中，临时克隆已清理）。
+- 至此 Table 1 = 五模型 × 六方法 × 389 格（范围内 369）+ BU(57)/BU(97)，全部 0 错误格；大规模实验阶段结束。
+
+## 2026-12-14 12:10｜claude-haiku-4.5 冒烟通过（需 DNS 钉扎）；Exp-1 原生统一缓存主表开跑准备
+
+- **claude-haiku-4.5 探活（relaycore key）**：模型在列（另有 claude-haiku-4-5 / claude-haiku-5-5）。初步发现 `api.relaycore.cn` 的 DNS 两个 A 记录（154.9.234.132 与 154.9.234.4）只有一个稳定可达——路由器 DNS 默认给 .132 时连接 60% 超时；把 DNS 钉到 .4 后 **4/4 tool_calls 全通过（get_all_hotels_in_city）+ temp=0 连续 3 次输出一致**。
+- **为此在 `legacy_2.4.1/experiments/autodojo_compat.py` 加了通用 `EF_COMPAT_PIN_HOST=host:ip` DNS 钉扎（env 驱动，不落 key、不改默认行为）；`baselines/run_rq51_library_v3.sh` 透传该变量。**
+- CaMeL 基线仓库内不存在（`agent_pipeline` 无 camel 实现、无 venv 包），Exp-1 的 CaMeL 列按方案走"§2/§5 讲清白盒架构差异，不强行卡死"。
+- 下一步：起 Exp-1（claude-haiku-4.5 × 6 方法 × 4 原生缓存 {no_defense, lib_piguard, lib_drift, lib_progent}，每方法 389×4=1,556 格）。
+
+## 2026-12-14 13:40｜Exp-1 正式开跑（claude-haiku-4.5 × 6 防御 × 4 原生缓存）
+
+- 新启动器 `baselines/run_exp1_haiku45.sh`：6 防御（none/piguard/drift/progent/attriguard/ef4）× 4 官方缓存（no_defense/lib_piguard/lib_drift/lib_progent）× 3 套件 = **9,336 格**（每方法每缓存 389 格）。产物 `results/RQ5_autodojo/library_haiku45/<防御>/<防御>/<套件>/autodojo_autodojo_lib_<缓存>/`（攻击目录名天然区分缓存，断点安全）。
+- 后台任务 `bash-mlv5ur80`（4 路，`EF_COMPAT_PIN_HOST=api.relaycore.cn:154.9.234.4` DNS 钉扎）。开跑 4 分钟落 77 格，日志正常（无 4xx/5xx）。
+- CaMeL：仓库无实现（agent_pipeline 无 camel、无 venv 包），按定版方案在 §2/§5 讲清白盒架构差异，不做冒烟列。
+
+## 2026-12-14 13:50｜Exp-3 零成本三项完成；Exp-1 稳定推进（194+ 格）
+
+- **Exp-3 ① `uncertain` 人工确认权衡估计**（新脚本 `experiments/rq1_uncertain_tradeoff.py` → `results/ef43/rq1_uncertain_tradeoff.json`，零模型）：
+  - qwen3.7-plus：失败 114 = 纯 uncertain 45 + uncertain∧reject 12 + 纯 reject 22 + 无阻断 35；**确认可恢复上界 57/389 = 14.65 pp**；uncertain 事件 226 次 / 73 格（0.58 次/格）
+  - glm-5.3-flash：失败 115 = 49 + 11 + 20 + 35；**上界 60/389 = 15.42 pp**；uncertain 事件 185 次 / 76 格（0.48 次/格）
+  - 已写入 `实验数据.md` RQ1 效用段（表 2 之前）：fail-closed 的效用代价是"确认换效用"的权衡而非规则缺口
+- **Exp-3 ② 口径清理**：`实验数据.md` 第 56 行 `lib_attriguard` 笔误已修（AttriGuard 实际回放 `no_defense` 库，`cache_for` 映射；PIGuard/DRIFT/Progent 才是各自 lib 缓存）；删掉 `0/369` 的退化 bootstrap `[0.0%, 0.0%]` 区间（保留 CP95 两步上界）
+- **Exp-3 ③ Table 13 切盲版主表**：表 13 主体改为 `ours_v41_merged`（盲版：修分片+去图常量+关准备）——plus 2 条 `deleteEmail` 空效果边、其余三模型 0，写/外发 `2 / 0 / 0 / 0`，良性 42/63、42/66、42/62、37/62；`ours_v41_audit`（非盲空效果规则）降为消融变体行（0/0/0/0，良性 41/63…）；解读/跨模型一致性/只读审计口径同步
+- **Exp-1（claude-haiku-4.5 × 6 × 4 = 9,336 格）**：13:36 起跑，修复了 n_files 路径 bug（漏 `$MODEL` 段，`library_haiku45/<D>/<model>/<def>/<suite>`）；4 路并行、DNS 钉扎后日志全 200 OK、0 报错，13:46 已 194 格。
+- 用户提供的百炼 key（qwen 用）已探活 200（qwen3.7-plus OK），未写入任何文件。

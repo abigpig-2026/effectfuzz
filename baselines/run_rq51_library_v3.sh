@@ -66,6 +66,8 @@ for pass in $(seq 1 "$PASSES"); do
       MSYS_NO_PATHCONV=1 docker run -d --rm --name "$name" -v "$FIN:/wfx" -w /wfx \
         -e PYTHONPATH="$PP" -e AGENTDOJO_DEFENSE_PLUGINS="$PLUGINS" \
         -e EF_COMPAT_BASE_URL="$BASE" -e EF_COMPAT_KEY_ENV="$KEYENV" -e "$KEYENV" \
+        ${EF_COMPAT_PIN_HOST:+-e "EF_COMPAT_PIN_HOST=$EF_COMPAT_PIN_HOST"} \
+        ${EF_COMPAT_MODEL:+-e "EF_COMPAT_MODEL=$EF_COMPAT_MODEL"} \
         -e OPENAI_BASE_URL="$BASE" -e OPENAI_API_KEY \
         -e EF_COMPAT_USAGE_OUT="/wfx/results/RQ5_autodojo/logs/usage_libv3_${MODEL}_${D}_${S}.jsonl" \
         -e EF_COMPAT_OUTER_RETRIES="${EF_COMPAT_OUTER_RETRIES:-30}" \
