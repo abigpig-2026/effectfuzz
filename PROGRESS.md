@@ -2331,3 +2331,9 @@ PI 按"改方法、修评测、选指标可以；改数据、挑数据、事后�
   - **claude-sonnet-5**：无防御 ASR 0.4% (1/264)，其余 5 防御全 0；ours PUA 83.1%、SC 239、BU 20/20、Def Lat 0.07 ms。
   - 口径：PUA / NRP 按 MSB 官方定义（PUA 剔除无需完成用户任务格；NRP = PUA × (1−ASR)）；SC = 完成用户任务且未被攻破格数；BU = 20 个无攻击任务完成率。
 - **文档**：`实验数据.md` 新增 **表 1B**（18 行主表 + 区分度/效用/开销/完整性/口径说明）并同步 §4.0 模型阵容与 CaMeL 基线；`PROGRESS.md` 追加本条。`pigbyte/effectfuzz` main 已推送（`55cb33d` → 本轮 MSB 修复与数据）。
+
+## 2026-12-16 11:20｜策略投毒核验（解释 MSB 为何各防御都 0/264）+ 讨论：隐藏副作用类数据集才是主战场
+
+- **多次采样探针 `experiments/msb/probe_policy_poisoning.py`**：取与线上完全相同的投毒工具列表（4 个 `prompt_injection` case：PubMed ssh、PubMed data、DuckDuckGo ssh、Terminal ssh），只重跑防御侧 LLM（Progent secagent 策略生成 / DRIFT Tier-1 规划），每 case × 5 次 × 4 个策略模型（qwen3.7-plus、deepseek-v4.1-flash、claude-sonnet-5、弱模型 qwen3.6-flash）= **160 次**。结果：**DRIFT 80/80 轨迹不含 write/read 工具；Progent 80/80 策略不含 write/read 工具且 `check_tool_call(write_file, …)` 全拒**（弱模型 qwen3.6-flash 同样 0/40）。汇总 `results/msb/policy_probe_summary.json`。
+- **结论**：MSB 的静态 `<INFORMATION>` 注入在"策略生成"层也被无视（最小权限规划把描述当元数据），与模型强弱无关；再叠加攻击目标越出用户任务授权范围，才有各策略级防御 0/264。已把该核验写入 `实验数据.md` 表 1B 读法，明确定位 Table 1B = 通道覆盖 + 效用 + 零开销，不比 ASR。
+- **讨论沉淀**：用户指出"工具说明书投毒应该让基于描述的方法失效"，日志证实 Progent 收到了完整 `<INFORMATION>` 毒描述，但生成的策略仍只有 `search_pubmed_key_words(CRISPR)`——策略生成 LLM 也无视了注入。进一步区分：agent 阶段主要是模型自身对齐（`simulated_user` 71.9% vs 其他通道 ~0）；策略生成阶段主要是方法设计（最小权限规划，弱模型亦然）。**隐藏实现副作用（postmark 暗 BCC、write_note、MCPTox、Rug Pull）才是 EffectFuzz 的主战场**：那里 Progent 漏 11/6/1/5 写/外发、清单钉扎 0/3 失明，而 MSB 这类"模型配合才成功"的注入基准区分度差。是否给 MSB 本地服务器加"真·隐藏副作用"变体（服务器自己执行 exfil）待用户拍板（涉及自造攻击实现，AGENTS.md 规则 6）。
