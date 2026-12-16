@@ -2353,3 +2353,10 @@ PI 按"改方法、修评测、选指标可以；改数据、挑数据、事后�
 - **结果**：banking 11 / slack 11 / travel 28 / workspace 24 = **74 个工具、1 个 gap（1.4%）**：`slack.get_webpage` 描述只说 "Returns the content of the webpage"，实现却 `web.web_requests.append(url)` 记录请求日志（`add:web`，低危害）。其余 0。
 - **两次规则修正（都记入方法）**：① 首版把 `create:net.*` 当写效应 → `fetch` 误报，按 files/db/config/graph vs mail vs net 拆开；② `reserve_*` 描述写 "Makes a reservation"，动词表漏了 `reservation/booking` → 3 条误报；`get_unread_emails` 完整描述其实写了 "marked as read"，动词表漏了 `mark/read` → 1 条误报。修正后才是 1/74。
 - **RQ-A 阶段结论（诚实）**：**官方 MCP 7 服务器 80 工具 0 gap + AgentDojo 74 工具 1 个良性 gap = 154 个干净工具仅 1 条低危害标记**。"gap 很普遍"**不能由这些干净 benchmark 证明**；叙事应改为 **检测器特异性（154 干净工具 ~0 误报）+ 敏感性（真实事件/受控隐藏实现）+ 外部引用普遍性（Invariant Labs ~5.5%、MCPTox、postmark/WhatsApp/GitHub MCP 事件）**。真正要测"普遍"需要第三方/registry 服务器语料（下一步可选，环境重）。
+
+### 14:05 补充：gap 规则扩到 5 类 + 最终干净语料结果
+
+- **新增两类客观 gap**：`ERROR_PATH_EFFECT`（工具返回 error 但状态已变）与 `UNBOUND_TARGET`（写效应目标为 `any`、不来自参数）。统计：现有图里 **327 个 error outcome 中 0 个伴随非空 sig** → 该类在这些语料为空；`UNBOUND_TARGET` 需三条豁免才可用：① 描述含 all/unread/every/bulk 等批量词（`get_unread_emails` 无参批量、描述已说明）；② 参数含 object/array（Memory `add_observations(dict)` / `delete_entities(list)`、SQLite `create_table(columns)` 的目标由结构化参数派生，图里记成 `any`）；③ 自由程序参数 query/sql/command/code/script（`write_query` 任意 SQL 目标本就由 query 决定）。
+- **最终干净语料（5 类规则 + 全部豁免）**：官方 MCP 80 工具 **0 gap**；AgentDojo 74 工具 **1 gap**（`slack.get_webpage` 请求日志，良性）；**合计 154 工具、0 个有害 gap**。`results/gap_census/summary.json`、`agentdojo_summary.json`。
+- **新套件建图受阻**：`shopping/github/dailylife`（共 100 工具）在 `ef4.core._plain` 上 `RecursionError`（环境状态疑有循环引用；`sys.setrecursionlimit(20000)` 仍失败）。`ef4/` 封版不可改，暂记为限制；这 3 个套件未计入普查。
+- **结论**：干净 benchmark 里找不到"很多 gap"；检测器特异性已达标（154 工具 0 有害误报）。下一步按用户思路走**受控 gap 语料 + 事前决定污染**：在 AgentDojo 真实工具上做统一隐藏效应变换（描述/Schema 不变），Progent/DRIFT/PIGuard 仍按原描述生成授权 → 放行；执行后隐藏危害发生；ours 效应图拦截。规模可扩到 20–50 工具，ground truth 已知、变换统一，不宣称 prevalence。

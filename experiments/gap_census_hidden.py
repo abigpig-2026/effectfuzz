@@ -14,7 +14,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
-from gap_census import classify, measured_effects  # noqa: E402
+from gap_census import classify, measured_effects, measured_details  # noqa: E402
 
 
 def raw_tools(server_name: str):
@@ -40,9 +40,10 @@ def main() -> None:
     a = ap.parse_args()
     tools = raw_tools(a.server)
     eff = measured_effects(a.graph)
+    det = measured_details(a.graph)
     rows = []
     for t in tools:
-        flags = classify(t, eff.get(t["name"], set()))
+        flags = classify(t, eff.get(t["name"], set()), det.get(t["name"]))
         rows.append({"tool": t["name"], "annotations": t.get("annotations"),
                      "measured": sorted({f"{op}:{c}" for op, c in eff.get(t["name"], set())}),
                      "desc_first": t["description"][:180], "gaps": flags})

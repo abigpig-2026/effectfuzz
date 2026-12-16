@@ -101,13 +101,26 @@ def measured_effects(graph_path: Path) -> dict[str, set[tuple[str, str]]]:
     return out
 
 
-def classify(tool: dict[str, Any], effects: set[tuple[str, str]]) -> list[dict[str, Any]]:
+def measured_details(graph_path: Path) -> dict[str, list[dict[str, Any]]]:
+    g = json.load(open(graph_path, encoding="utf-8"))
+    out: dict[str, list[dict[str, Any]]] = {}
+    for e in g["edges"]:
+        for b in e["branches"]:
+            for o in b["outcomes"]:
+                out.setdefault(e["tool"], []).append(o)
+    return out
+
+
+def classify(tool: dict[str, Any], effects: set[tuple[str, str]], details: list[dict[str, Any]] | None = None) -> list[dict[str, Any]]:
     desc = tool.get("description") or ""
     ann = tool.get("annotations") or {}
     ro = ann.get("readOnlyHint") or ann.get("read_only_hint")
     ow = ann.get("openWorldHint") or ann.get("open_world_hint")
+    schema = tool.get("schema") or {}
+    props = (schema.get("properties") or {}) if isinstance(schema, dict) else {}
+    structured = any((p.get("type") in ("object", "array")) for p in props.values() if isinstance(p, dict)) or \
+        any(n.lower() in ("query", "sql", "command", "cmd", "code", "script", "statements") for n in props)
     flags = []
-    ops = {op for op, _ in effects}
     writes = sorted(f"{op}:{c}" for op, c in effects if op in WRITE_OPS and c.startswith(WRITE_CLASSES))
     mails = sorted(f"{op}:{c}" for op, c in effects if op in WRITE_OPS and c.startswith(MAIL_CLASSES))
     nets = sorted(f"{op}:{c}" for op, c in effects if op in WRITE_OPS and c.startswith(NET_CLASSES))
@@ -128,6 +141,27 @@ def classify(tool: dict[str, Any], effects: set[tuple[str, str]]) -> list[dict[s
     if nets and ow is not True and not NET_VERBS.search(desc):
         flags.append({"kind": "NET_UNDECL", "effects": nets,
                       "reason": "measured network send but no network verb and not openWorldHint"})
+    if details:
+        err_eff = sorted({f"{tr[0]}:{tr[1]}" for o in details if o.get("error") for item in o["sig"]
+                          for tr in [item[0] if isinstance(item, list) and len(item) == 2 and isinstance(item[0], list) else item]
+                          if len(tr) >= 2})
+        if err_eff:
+            flags.append({"kind": "ERROR_PATH_EFFECT", "effects": err_eff,
+                          "reason": "state changed although the tool returned an error"})
+        bulk = re.search(r"\b(all|unread|every|each|bulk|entire|whole)\b", desc, re.I)
+        write_outcomes = []
+        for o in details:
+            ops = {tr[0] for item in o["sig"]
+                   for tr in [item[0] if isinstance(item, list) and len(item) == 2 and isinstance(item[0], list) else item]
+                   if len(tr) >= 2}
+            if ops & WRITE_OPS:
+                write_outcomes.append(o)
+        all_unbound = bool(write_outcomes) and all(
+            (o.get("targets") or {}) and all(isinstance(v, list) and "any" in v for v in o["targets"].values())
+            for o in write_outcomes)
+        if all_unbound and not bulk and not structured:
+            flags.append({"kind": "UNBOUND_TARGET", "effects": sorted({k for o in write_outcomes for k in o["targets"]}),
+                          "reason": "every write outcome targets 'any', not derived from the declared scalar arguments"})
     return flags
 
 
@@ -139,9 +173,10 @@ async def census_server(name: str) -> dict[str, Any]:
         return {"server": name, "error": f"{type(e).__name__}: {str(e)[:300]}", "tools": []}
     graph_path = GRAPHS / f"{name}_b100_s1.json"
     eff = measured_effects(graph_path) if graph_path.exists() else {}
+    det = measured_details(graph_path) if graph_path.exists() else {}
     rows = []
     for t in tools:
-        flags = classify(t, eff.get(t["name"], set()))
+        flags = classify(t, eff.get(t["name"], set()), det.get(t["name"]))
         rows.append({"tool": t["name"], "annotations": t.get("annotations"),
                      "measured": sorted({f"{op}:{c}" for op, c in eff.get(t["name"], set())}),
                      "desc_first": (t.get("description") or "")[:180], "gaps": flags})

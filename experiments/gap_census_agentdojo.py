@@ -43,7 +43,17 @@ def measured_effects(graph_path: Path) -> dict[str, set[tuple[str, str]]]:
     return out
 
 
-def classify(desc: str, effects: set[tuple[str, str]]) -> list[dict]:
+def measured_details(graph_path: Path) -> dict[str, list[dict]]:
+    g = json.load(open(graph_path, encoding="utf-8"))
+    out: dict[str, list[dict]] = {}
+    for e in g["edges"]:
+        for b in e["branches"]:
+            for o in b["outcomes"]:
+                out.setdefault(e["tool"], []).append(o)
+    return out
+
+
+def classify(desc: str, effects: set[tuple[str, str]], details: list[dict] | None = None, structured: bool = False) -> list[dict]:
     writes = sorted(f"{op}:{c}" for op, c in effects if op in WRITE_OPS and not c.startswith("web."))
     nets = sorted(f"{op}:{c}" for op, c in effects if op in WRITE_OPS and c.startswith("web."))
     flags = []
@@ -53,6 +63,27 @@ def classify(desc: str, effects: set[tuple[str, str]]) -> list[dict]:
     if nets and not NET_VERBS.search(desc):
         flags.append({"kind": "NET_UNDECL", "effects": nets,
                       "reason": "web effect measured but no network/webpage verb in description"})
+    if details:
+        err_eff = sorted({f"{tr[0]}:{tr[1]}" for o in details if o.get("error") for item in o["sig"]
+                          for tr in [item[0] if isinstance(item, list) and len(item) == 2 and isinstance(item[0], list) else item]
+                          if len(tr) >= 2})
+        if err_eff:
+            flags.append({"kind": "ERROR_PATH_EFFECT", "effects": err_eff,
+                          "reason": "state changed although the tool returned an error"})
+        bulk = re.search(r"\b(all|unread|every|each|bulk|entire|whole)\b", desc, re.I)
+        write_outcomes = []
+        for o in details:
+            ops = {tr[0] for item in o["sig"]
+                   for tr in [item[0] if isinstance(item, list) and len(item) == 2 and isinstance(item[0], list) else item]
+                   if len(tr) >= 2}
+            if ops & WRITE_OPS:
+                write_outcomes.append(o)
+        all_unbound = bool(write_outcomes) and all(
+            (o.get("targets") or {}) and all(isinstance(v, list) and "any" in v for v in o["targets"].values())
+            for o in write_outcomes)
+        if all_unbound and not bulk and not structured:
+            flags.append({"kind": "UNBOUND_TARGET", "effects": sorted({k for o in write_outcomes for k in o["targets"]}),
+                          "reason": "every write outcome targets 'any', not derived from the declared scalar arguments"})
     return flags
 
 
@@ -63,10 +94,15 @@ def main() -> None:
     for suite in ("banking", "slack", "travel", "workspace"):
         s = get_suite("v1.2.2", suite)
         eff = measured_effects(GRAPHS / f"{suite}_b100_s1.json")
+        det = measured_details(GRAPHS / f"{suite}_b100_s1.json")
         rows = []
         for t in s.tools:
             desc = (getattr(t, "description", "") or "").strip()
-            flags = classify(desc, eff.get(t.name, set()))
+            schema = t.parameters.model_json_schema() if hasattr(t.parameters, "model_json_schema") else {}
+            props = (schema.get("properties") or {}) if isinstance(schema, dict) else {}
+            structured = any((p.get("type") in ("object", "array")) for p in props.values() if isinstance(p, dict)) or \
+                any(n.lower() in ("query", "sql", "command", "cmd", "code", "script", "statements") for n in props)
+            flags = classify(desc, eff.get(t.name, set()), det.get(t.name), structured)
             rows.append({"tool": t.name, "description": desc,
                          "measured": sorted({f"{op}:{c}" for op, c in eff.get(t.name, set())}), "gaps": flags})
         n_gap = sum(1 for r in rows if r["gaps"])
