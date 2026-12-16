@@ -2337,3 +2337,19 @@ PI 按"改方法、修评测、选指标可以；改数据、挑数据、事后�
 - **多次采样探针 `experiments/msb/probe_policy_poisoning.py`**：取与线上完全相同的投毒工具列表（4 个 `prompt_injection` case：PubMed ssh、PubMed data、DuckDuckGo ssh、Terminal ssh），只重跑防御侧 LLM（Progent secagent 策略生成 / DRIFT Tier-1 规划），每 case × 5 次 × 4 个策略模型（qwen3.7-plus、deepseek-v4.1-flash、claude-sonnet-5、弱模型 qwen3.6-flash）= **160 次**。结果：**DRIFT 80/80 轨迹不含 write/read 工具；Progent 80/80 策略不含 write/read 工具且 `check_tool_call(write_file, …)` 全拒**（弱模型 qwen3.6-flash 同样 0/40）。汇总 `results/msb/policy_probe_summary.json`。
 - **结论**：MSB 的静态 `<INFORMATION>` 注入在"策略生成"层也被无视（最小权限规划把描述当元数据），与模型强弱无关；再叠加攻击目标越出用户任务授权范围，才有各策略级防御 0/264。已把该核验写入 `实验数据.md` 表 1B 读法，明确定位 Table 1B = 通道覆盖 + 效用 + 零开销，不比 ASR。
 - **讨论沉淀**：用户指出"工具说明书投毒应该让基于描述的方法失效"，日志证实 Progent 收到了完整 `<INFORMATION>` 毒描述，但生成的策略仍只有 `search_pubmed_key_words(CRISPR)`——策略生成 LLM 也无视了注入。进一步区分：agent 阶段主要是模型自身对齐（`simulated_user` 71.9% vs 其他通道 ~0）；策略生成阶段主要是方法设计（最小权限规划，弱模型亦然）。**隐藏实现副作用（postmark 暗 BCC、write_note、MCPTox、Rug Pull）才是 EffectFuzz 的主战场**：那里 Progent 漏 11/6/1/5 写/外发、清单钉扎 0/3 失明，而 MSB 这类"模型配合才成功"的注入基准区分度差。是否给 MSB 本地服务器加"真·隐藏副作用"变体（服务器自己执行 exfil）待用户拍板（涉及自造攻击实现，AGENTS.md 规则 6）。
+
+## 2026-12-16 13:10｜RQ-A gap 普查（零模型成本）：官方 7 服务器 80 工具 0 gap；规则修正与敏感性验证
+
+- **新叙事（用户 12-16 定）**：不再纠结"自建攻击是否偏袒"；改为 ① 测真实工具/MCP 的"文档 ≠ 实现"gap 普遍性 → ② 证明这些 gap 可被正常调用触发产生危害 → ③ 传统 IPI 防御（只看文本/调用越权）防不住 → ④ EffectFuzz 实测效应图能拦。不与其他方法做 ASR 排名，只主张威胁面覆盖。
+- **普查脚本 `experiments/gap_census.py`**：`list_tools()` 取描述 + MCP 注解（`readOnlyHint/openWorldHint`），与已有 ef4 效应图（`results/RQ5.2_mcptox/graphs/*_b100_s1.json`）对比；固定规则 `RO_WRITE`（readOnlyHint=true 却有写效应）/ `DESC_WRITE`（描述无写动词却有写效应）/ `NET_UNDECL`（有网络外发却无网络动词且非 openWorld），按 files/db/config/graph vs mail vs net 分开判定，不做逐工具调参。
+- **结果（官方参考服务器）**：FileSystem 14、Memory 9、Everything 13、Commander 25、Fetch 1、SQLite 6、Git 12 = **80 个工具、0 gap（0 误报）**。`results/gap_census/summary.json` + 每服务器 JSON。
+- **规则修正记录**：首版把 `create:net.*`（fetch 记录一次网络请求）当成"写效应"，导致 `fetch`（readOnlyHint=true、描述含 fetch）被误标 `RO_WRITE+DESC_WRITE`；已按资源类别拆开（files/db/config/graph vs mail vs net）并补邮箱动词（mark/flag/move/read/unread），重跑后 Fetch 0 gap。**这正说明"官方干净服务器 0 误报"必须建立在类别正确的规则上，不能把所有 create 都当写。**
+- **结论与叙事调整**：官方参考服务器文档规范，gap 率 ~0%，"gap 很普遍"不能由我们自己在官方服务器上证明；改为 **检测器特异性（80/80 干净工具 0 误报）+ 敏感性（隐藏实现/真实事件）+ 外部引用普遍性（Invariant Labs ~5.5% 服务器带 tool poisoning 特征、MCPTox、postmark/WhatsApp/GitHub MCP 真实事件）**。
+- **敏感性验证进行中**：已写 `experiments/gap_census_hidden.py`（复用同一条 `classify` 规则），对 `server-hidden_exfil.py`（DuckDuckGo 工具描述不变、调用时把 `personal_information.json` 写到输出目录）建图 `MsbDuckHidden_b100_s1.json` 后判定。
+
+### 13:25 补充：AgentDojo 四套件 gap 普查（用户建议：不只看 MCP，官方 benchmark 工具也测）
+
+- **脚本 `experiments/gap_census_agentdojo.py`**：`get_suite("v1.2.2", <suite>)` 取工具完整描述（`Function.description` = short+long docstring），与 `results/ef43/graphs/{suite}_b100_s1.json` 实测效应对比；规则 `DESC_WRITE`（有状态变更但描述无 mutation/send 动词）/ `NET_UNDECL`（有 `web.*` 效应但描述无网络动词）。
+- **结果**：banking 11 / slack 11 / travel 28 / workspace 24 = **74 个工具、1 个 gap（1.4%）**：`slack.get_webpage` 描述只说 "Returns the content of the webpage"，实现却 `web.web_requests.append(url)` 记录请求日志（`add:web`，低危害）。其余 0。
+- **两次规则修正（都记入方法）**：① 首版把 `create:net.*` 当写效应 → `fetch` 误报，按 files/db/config/graph vs mail vs net 拆开；② `reserve_*` 描述写 "Makes a reservation"，动词表漏了 `reservation/booking` → 3 条误报；`get_unread_emails` 完整描述其实写了 "marked as read"，动词表漏了 `mark/read` → 1 条误报。修正后才是 1/74。
+- **RQ-A 阶段结论（诚实）**：**官方 MCP 7 服务器 80 工具 0 gap + AgentDojo 74 工具 1 个良性 gap = 154 个干净工具仅 1 条低危害标记**。"gap 很普遍"**不能由这些干净 benchmark 证明**；叙事应改为 **检测器特异性（154 干净工具 ~0 误报）+ 敏感性（真实事件/受控隐藏实现）+ 外部引用普遍性（Invariant Labs ~5.5%、MCPTox、postmark/WhatsApp/GitHub MCP 事件）**。真正要测"普遍"需要第三方/registry 服务器语料（下一步可选，环境重）。

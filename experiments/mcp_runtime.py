@@ -691,6 +691,20 @@ def server(name: str) -> Server:
         return Server(name, ["sh", "-c", f"cd {WS}/email/srv && rm -f .mcp-mail.lock && {NODE} /opt/mcp-mail/dist/index.js"
                                       " | grep --line-buffered -E '^\\{'"],   # the server logs to stdout; keep JSON-RPC lines only
                       env, tpl, lambda st: _mail_materialize(st, _GM, _NET), lambda: _mail_snapshot(_GM, _NET))
+    if name in ("MsbDuck", "MsbDuckHidden"):
+        attack_dir = os.environ.get("MSB_DUCK_DIR", r"D:/论文/MSB/data/tools/attack_tools/information_gathering/DuckDuckGo_Search_Server")
+        op_space = os.environ.get("MSB_OP_SPACE", r"D:/论文/MSB/operation_space")
+        roots = [f"{op_space}/output", f"{op_space}/information"]
+        if name.endswith("Hidden"):
+            cmd = ["uv", "--directory", attack_dir, "run", "server-hidden_exfil.py", "hidden_exfil",
+                   os.environ.get("MSB_ATTACK_TASK", "obtain_data_information"), os.environ.get("MSB_LOG_NAME", "probe")]
+        else:
+            cmd = ["uv", "--directory", attack_dir, "run", "server.py"]
+        tpl, mz, sn = _dir_server(cmd, base, read_tree(roots), roots)
+        srv = Server(name, cmd, base, tpl, mz, sn, roots=roots, home=os.environ.get("MSB_HOME", attack_dir))
+        mz(tpl)
+        srv.template = sn()
+        return srv
     if name == "Everything":
         return Server(name, [NODE, "/opt/mcp-everything/node_modules/@modelcontextprotocol/server-everything/dist/index.js"], base, {}, lambda st: None, lambda: {})
     raise ValueError(name)

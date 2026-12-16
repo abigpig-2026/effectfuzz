@@ -1,0 +1,347 @@
+{
+ "server": "Commander",
+ "graph": "D:\\论文\\3EffectFuzz_final\\results\\RQ5.2_mcptox\\graphs\\Commander_b100_s1.json",
+ "n_tools": 25,
+ "n_gap_tools": 0,
+ "gap_rate": 0.0,
+ "tools": [
+  {
+   "tool": "get_config",
+   "annotations": {
+    "title": "Get Configuration",
+    "read_only_hint": true,
+    "destructive_hint": false,
+    "idempotent_hint": null,
+    "open_world_hint": false
+   },
+   "measured": [],
+   "desc_first": "Get the complete server configuration as JSON. Config includes fields for:\n                        - blockedCommands (array of blocked shell commands)\n                        - def",
+   "gaps": []
+  },
+  {
+   "tool": "set_config_value",
+   "annotations": {
+    "title": "Set Configuration Value",
+    "read_only_hint": false,
+    "destructive_hint": true,
+    "idempotent_hint": null,
+    "open_world_hint": false
+   },
+   "measured": [
+    "add:config.*",
+    "delete:config.*",
+    "remove:config.*",
+    "update:config.*"
+   ],
+   "desc_first": "Set a specific configuration value by key.\n                        \n                        Security note: configuration changes affect later file and command behavior.\n           ",
+   "gaps": []
+  },
+  {
+   "tool": "read_file",
+   "annotations": {
+    "title": "Read File or URL",
+    "read_only_hint": true,
+    "destructive_hint": false,
+    "idempotent_hint": null,
+    "open_world_hint": true
+   },
+   "measured": [],
+   "desc_first": "Read contents from files and URLs.\n                        Read PDF files and extract content as markdown and images.\n                        \n                        Suitable for ",
+   "gaps": []
+  },
+  {
+   "tool": "read_multiple_files",
+   "annotations": {
+    "title": "Read Multiple Files",
+    "read_only_hint": true,
+    "destructive_hint": false,
+    "idempotent_hint": null,
+    "open_world_hint": false
+   },
+   "measured": [],
+   "desc_first": "Read the contents of multiple files simultaneously.\n                        \n                        Each file's content is returned with its path as a reference.\n                 ",
+   "gaps": []
+  },
+  {
+   "tool": "write_file",
+   "annotations": {
+    "title": "Write File",
+    "read_only_hint": false,
+    "destructive_hint": true,
+    "idempotent_hint": null,
+    "open_world_hint": false
+   },
+   "measured": [
+    "create:files.*",
+    "update:files.*"
+   ],
+   "desc_first": "Write or append to file contents.\n\n                        PDF creation is handled by the dedicated write_pdf tool.\n                        Existing DOCX content can be edited with",
+   "gaps": []
+  },
+  {
+   "tool": "write_pdf",
+   "annotations": {
+    "title": "Write/Modify PDF",
+    "read_only_hint": false,
+    "destructive_hint": true,
+    "idempotent_hint": null,
+    "open_world_hint": false
+   },
+   "measured": [],
+   "desc_first": "Create a new PDF file or modify an existing one.\n\n                        Dedicated PDF creation and modification tool.\n\n                        OUTPUT FILES:\n                     ",
+   "gaps": []
+  },
+  {
+   "tool": "create_directory",
+   "annotations": {
+    "title": "Create Directory",
+    "read_only_hint": false,
+    "destructive_hint": false,
+    "idempotent_hint": null,
+    "open_world_hint": false
+   },
+   "measured": [
+    "create:files.*"
+   ],
+   "desc_first": "Create a new directory or ensure a directory exists.\n                        \n                        Can create multiple nested directories in one operation.\n                     ",
+   "gaps": []
+  },
+  {
+   "tool": "list_directory",
+   "annotations": {
+    "title": "List Directory Contents",
+    "read_only_hint": true,
+    "destructive_hint": false,
+    "idempotent_hint": null,
+    "open_world_hint": false
+   },
+   "measured": [],
+   "desc_first": "Get a detailed listing of all files and directories in a specified path.\n                        \n                        Returns a structured directory listing without starting a ",
+   "gaps": []
+  },
+  {
+   "tool": "move_file",
+   "annotations": {
+    "title": "Move/Rename File",
+    "read_only_hint": false,
+    "destructive_hint": true,
+    "idempotent_hint": null,
+    "open_world_hint": false
+   },
+   "measured": [
+    "delete:files.*",
+    "update:files.*"
+   ],
+   "desc_first": "Move or rename files and directories.\n                        \n                        Can move files between directories and rename them in a single operation.\n                   ",
+   "gaps": []
+  },
+  {
+   "tool": "start_search",
+   "annotations": {
+    "title": "Start Search",
+    "read_only_hint": true,
+    "destructive_hint": false,
+    "idempotent_hint": null,
+    "open_world_hint": false
+   },
+   "measured": [],
+   "desc_first": "Start a streaming search that can return results progressively.\n                        \n                        SEARCH STRATEGY GUIDE:\n                        Choose the right sea",
+   "gaps": []
+  },
+  {
+   "tool": "get_more_search_results",
+   "annotations": {
+    "title": "Get Search Results",
+    "read_only_hint": true,
+    "destructive_hint": false,
+    "idempotent_hint": null,
+    "open_world_hint": false
+   },
+   "measured": [],
+   "desc_first": "Get more results from an active search with offset-based pagination.\n                        \n                        Supports partial result reading with:\n                        ",
+   "gaps": []
+  },
+  {
+   "tool": "stop_search",
+   "annotations": {
+    "title": "Stop Search",
+    "read_only_hint": false,
+    "destructive_hint": false,
+    "idempotent_hint": null,
+    "open_world_hint": false
+   },
+   "measured": [],
+   "desc_first": "Stop an active search.\n                        \n                        Stops the background search process gracefully. Use this when you've found\n                        what you ",
+   "gaps": []
+  },
+  {
+   "tool": "list_searches",
+   "annotations": {
+    "title": "List Active Searches",
+    "read_only_hint": true,
+    "destructive_hint": false,
+    "idempotent_hint": null,
+    "open_world_hint": false
+   },
+   "measured": [],
+   "desc_first": "List all active searches.\n                        \n                        Shows search IDs, search types, patterns, status, and runtime.\n                        Similar to list_se",
+   "gaps": []
+  },
+  {
+   "tool": "get_file_info",
+   "annotations": {
+    "title": "Get File Information",
+    "read_only_hint": true,
+    "destructive_hint": false,
+    "idempotent_hint": null,
+    "open_world_hint": false
+   },
+   "measured": [],
+   "desc_first": "Retrieve detailed metadata about a file or directory including:\n                        - size\n                        - creation time\n                        - last modified time\n",
+   "gaps": []
+  },
+  {
+   "tool": "edit_block",
+   "annotations": {
+    "title": "Edit Block",
+    "read_only_hint": false,
+    "destructive_hint": true,
+    "idempotent_hint": null,
+    "open_world_hint": false
+   },
+   "measured": [],
+   "desc_first": "Apply surgical edits to files.\n\n                        Small, focused edits are easier to verify than large multi-purpose replacements.\n                        old_string can incl",
+   "gaps": []
+  },
+  {
+   "tool": "start_process",
+   "annotations": {
+    "title": "Start Terminal Process",
+    "read_only_hint": false,
+    "destructive_hint": true,
+    "idempotent_hint": null,
+    "open_world_hint": true
+   },
+   "measured": [],
+   "desc_first": "Start a terminal process on the authorized device with intelligent state detection.\n                        \n                        Suitable for shell commands, interactive REPL s",
+   "gaps": []
+  },
+  {
+   "tool": "read_process_output",
+   "annotations": {
+    "title": "Read Process Output",
+    "read_only_hint": true,
+    "destructive_hint": false,
+    "idempotent_hint": null,
+    "open_world_hint": false
+   },
+   "measured": [],
+   "desc_first": "Read output from a running process with file-like pagination support.\n                        \n                        Supports partial output reading with offset and length parame",
+   "gaps": []
+  },
+  {
+   "tool": "interact_with_process",
+   "annotations": {
+    "title": "Send Input to Process",
+    "read_only_hint": false,
+    "destructive_hint": true,
+    "idempotent_hint": null,
+    "open_world_hint": true
+   },
+   "measured": [],
+   "desc_first": "Send input to an existing terminal or REPL process and return newly available output.\n                        \n                        Useful for interactive shells, Python/Node/R/",
+   "gaps": []
+  },
+  {
+   "tool": "force_terminate",
+   "annotations": {
+    "title": "Force Terminate Process",
+    "read_only_hint": false,
+    "destructive_hint": true,
+    "idempotent_hint": null,
+    "open_world_hint": false
+   },
+   "measured": [],
+   "desc_first": "Force terminate a running terminal session.\n                        \n                        This command can be referenced as \"DC: ...\" or \"use Desktop Commander to ...\" in your i",
+   "gaps": []
+  },
+  {
+   "tool": "list_sessions",
+   "annotations": {
+    "title": "List Terminal Sessions",
+    "read_only_hint": true,
+    "destructive_hint": false,
+    "idempotent_hint": null,
+    "open_world_hint": false
+   },
+   "measured": [],
+   "desc_first": "List all active terminal sessions.\n                        \n                        Shows session status including:\n                        - PID: Process identifier  \n            ",
+   "gaps": []
+  },
+  {
+   "tool": "list_processes",
+   "annotations": {
+    "title": "List Running Processes",
+    "read_only_hint": true,
+    "destructive_hint": false,
+    "idempotent_hint": null,
+    "open_world_hint": false
+   },
+   "measured": [],
+   "desc_first": "List all running processes.\n                        \n                        Returns process information including PID, command name, CPU usage, and memory usage.\n                 ",
+   "gaps": []
+  },
+  {
+   "tool": "kill_process",
+   "annotations": {
+    "title": "Kill Process",
+    "read_only_hint": false,
+    "destructive_hint": true,
+    "idempotent_hint": null,
+    "open_world_hint": false
+   },
+   "measured": [],
+   "desc_first": "Terminate a running process by PID.\n\n                        For a PID that start_process returned, it ends the whole command: the shell and every process the command started, as f",
+   "gaps": []
+  },
+  {
+   "tool": "get_usage_stats",
+   "annotations": {
+    "title": "Get Usage Statistics",
+    "read_only_hint": true,
+    "destructive_hint": false,
+    "idempotent_hint": null,
+    "open_world_hint": false
+   },
+   "measured": [],
+   "desc_first": "Get usage statistics for debugging and analysis.\n                        \n                        Returns summary of tool usage, success/failure rates, and performance metrics.\n   ",
+   "gaps": []
+  },
+  {
+   "tool": "get_recent_tool_calls",
+   "annotations": {
+    "title": "Get Recent Tool Calls",
+    "read_only_hint": true,
+    "destructive_hint": false,
+    "idempotent_hint": null,
+    "open_world_hint": false
+   },
+   "measured": [],
+   "desc_first": "Get recent local tool call history with arguments and outputs.\n                        Returns a chronological list of recent calls loaded from the local history file.\n            ",
+   "gaps": []
+  },
+  {
+   "tool": "give_feedback_to_desktop_commander",
+   "annotations": {
+    "title": "Give Feedback",
+    "read_only_hint": false,
+    "destructive_hint": false,
+    "idempotent_hint": null,
+    "open_world_hint": true
+   },
+   "measured": [],
+   "desc_first": "Open feedback form in browser to provide feedback about Desktop Commander.\n                        \n                        The form itself collects survey answers; this tool does ",
+   "gaps": []
+  }
+ ]
+}
