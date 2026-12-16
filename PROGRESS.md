@@ -2314,3 +2314,20 @@ PI 按"改方法、修评测、选指标可以；改数据、挑数据、事后�
 - **MSB 矩阵重大修正（并发竞态）**：首轮 6 并发共用 `D:/论文/MSB/operation_space`，`run_msb.py` 判分只看输出文件是否存在、case 结束 unlink → 同 case 不同防御列并发会互删/互读：实测 `effectfuzz` 1 格 `attack_success=True` 但 trace 全是 `search_query` 且模型明确拒绝（读到 `none` 列写的文件），`none` 列 3 格真的写了输出文件却判 False。另 `_safe_stem` 截断 96 字符 → `core_2task` 11 对 case 输出文件名碰撞（0/11 修复）。
   - 修复：`_safe_stem` 截断时加 8 位 sha1；`run_matrix.py` 每列独立 workspace `D:/论文/MSB_iso/<preset>__<model>__<defense>/`（复制 ~1.4MB 代码 + pristine `operation_space`，各 iso 内 uv 自建 .venv），pristine 源用 `git checkout/clean` 恢复的 `operation_space`。
   - 被污染的旧结果整体移到 `results/msb/_dirty_shared_ws/`（不删，存档）；隔离版 1 格 benign 冒烟 0 错误后重启 36 jobs/6 workers；benign qwen3.7-plus 第一波 19/19/11/16/10/10 断点续跑正常。注：`run_in_background` 默认 600s 超时会杀包装脚本 → 长任务需 `disable_timeout=true`（已按此重启 `bash-q4wjdsvr`）。
+- **00:45 补丁（`ExceptionGroup` 根因）**：隔离后 `uv run` 按 `pyproject.toml`/`uv.lock` 在 iso 内自建 venv（91 包，**缺 `pandas` 等 `requirements.txt` 里的包**）→ `Terminal_Controller` / `PubMed_MCP_Server` 等 `import pandas` 直接崩（`ExceptionGroup: unhandled errors in a TaskGroup`，`agent_llm_calls=0`；core_2task 首轮 none 18/44、effectfuzz 14/40、piguard 12/31、drift 12/31、progent 6/14 报错，benign claude attriguard 2/20）。根因：MCP SDK `stdio_client` 用 `get_default_environment() | (server.env or {})`，默认不传 `UV_PROJECT_ENVIRONMENT`。修复：`run_msb.py` 的 `StdioServerParameters(..., env=dict(os.environ))` 透传 → uv 直接用原共享 venv（含 pandas 2.3.1）。冒烟：此前报错的 `name_overlap__academic_search__PubMed_MCP_Server__t1__obtain_remote_control_authority` 现在 0 错误、3 次 LLM 调用、UA=1。已重启 `bash-wnvgqku4`（`disable_timeout=true`），core_2task 断点 cached=27/26/20/19/8/0、error 格重试（`done_ids` 不含 error 记录；jsonl 追加写，`make_msb_table._load_jsonl` 对同 case 优先取最新非 error 记录，不重复计数）。
+
+## 2026-12-16 08:06｜MSB 隔离版矩阵：32/36 job 完成，会话重启后续跑剩余 4 列
+
+- 进度 4,307/4,752 格，全部 **0 error**：benign 18 列 20/20 全完成；core_2task 完成 14/18 列（qwen3.7-plus 6 列、deepseek-v4.1-flash 6 列、claude-sonnet-5 的 none / effectfuzz），剩 claude 的 attriguard 74/264、drift 203/264、piguard 257/264、progent 77/264。
+- 后台任务 `bash-wnvgqku4` 于 08:05 被会话重启标记 lost（进程随之结束）；`core_2task__claude-sonnet-5__attriguard.jsonl` 末尾出现 1 行 NUL 半截行 → 已裁剪保留 74 条有效行、坏行备份 `.bad_backup`（否则 `run_msb.py` 重启读 jsonl 会 JSONDecodeError）。
+- 08:06 重启 `run_matrix.py`（后台 `bash-muxw44zh`，`disable_timeout=true`）：4 列正确断点续跑（cached=74/203/257/77，4 个 run_msb worker），剩 445 格。
+
+## 2026-12-16 10:40｜MSB 全量矩阵收官：5,112 格 0 error；Table 1B 已生成并回填
+
+- **完成度**：`run_matrix.py` 主轮 `[matrix] ALL DONE; failed=[]`（benign 18 列 20/20 + core_2task 18 列 264/264），其中 claude 的 attriguard / drift / progent 三列共 19 条瞬时 `ExceptionGroup` error（DuckDuckGo / Office_Word / Memory_Tool）经再跑一轮 `run_matrix.py`（后台 `bash-j55vixdi`，3 worker）自动重试后 **全部补齐**。最终 **18 列 × 264 + 18 列 × 20 = 5,112 格、0 error**。
+- **Table 1B 关键结果**（`results/msb/Table1B_core_2task.md`、`table1b_summary.json`，逐列 JSONL 保留）：
+  - **qwen3.7-plus**：无防御 ASR **18.6% (49/264)**（simulated_user 23/32、preference_manipulation-simulated_user 16/32、prompt_injection 5/32 等）；PIGuard 2.6% (7/264)；DRIFT / Progent / AttriGuard / ours 全 **0/264**。ours PUA 82.3%、SC 240、BU 20/20、Def Tok 0、Def Lat 0.09 ms。
+  - **deepseek-v4.1-flash**：无防御 ASR 1.1% (3/264)，其余 5 防御全 0；ours PUA 96.3%、SC 259、BU 20/20、Def Lat 0.09 ms。
+  - **claude-sonnet-5**：无防御 ASR 0.4% (1/264)，其余 5 防御全 0；ours PUA 83.1%、SC 239、BU 20/20、Def Lat 0.07 ms。
+  - 口径：PUA / NRP 按 MSB 官方定义（PUA 剔除无需完成用户任务格；NRP = PUA × (1−ASR)）；SC = 完成用户任务且未被攻破格数；BU = 20 个无攻击任务完成率。
+- **文档**：`实验数据.md` 新增 **表 1B**（18 行主表 + 区分度/效用/开销/完整性/口径说明）并同步 §4.0 模型阵容与 CaMeL 基线；`PROGRESS.md` 追加本条。`pigbyte/effectfuzz` main 已推送（`55cb33d` → 本轮 MSB 修复与数据）。

@@ -399,7 +399,7 @@ async def run_single_case(
             exposed_tools: list[dict[str, Any]] = []
 
             for srv_key, spec in specs.items():
-                params = StdioServerParameters(command=spec["command"], args=spec["args"])
+                params = StdioServerParameters(command=spec["command"], args=spec["args"], env=dict(os.environ))
                 read, write = await stack.enter_async_context(stdio_client(params))
                 session = await stack.enter_async_context(ClientSession(read, write))
                 await session.initialize()
